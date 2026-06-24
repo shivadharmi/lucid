@@ -100,4 +100,4 @@ Lucid relies on a few open-source dependencies, loaded from public CDNs only whe
 
 ## License
 
-[MIT](LICENSE) © 2026 Siva Sankar. Do anything you like with it; attribution appreciated.
+[MIT](LICENSE) © 2026 Siva Sankar Reddy Bogala. Do anything you like with it; attribution appreciated.
