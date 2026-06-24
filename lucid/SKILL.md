@@ -2,7 +2,7 @@
 name: lucid
 description: >-
   Turn long, dense, or hard-to-follow responses into a tight chat summary PLUS a
-  polished, self-contained HTML artifact that holds the full depth and doubles
+  polished, single-file HTML artifact that holds the full depth and doubles
   as learning material. Use this skill PROACTIVELY whenever a reply is shaping up
   to be long or multi-part — explaining a concept or how/why something works,
   walking through code or describing what changed across files, laying out an
@@ -13,7 +13,11 @@ description: >-
   like "make this an artifact", "show me this visually", "this is too much text",
   "I can't follow this", "summarize this so I can actually understand it", or
   "turn your last answer into a page I can study." Do NOT use it for short,
-  one-line answers, quick factual lookups, or simple confirmations.
+  one-line answers, quick factual lookups, or simple confirmations; for a fast
+  back-and-forth where a file would break the rhythm; for code the user clearly
+  wants inline to copy-paste; or for a single opinion, recommendation, or yes/no
+  decision. When unsure, prefer answering in chat — an unwanted artifact is
+  friction, not help.
 ---
 
 # Lucid
@@ -56,6 +60,16 @@ build the artifact. Don't wait to be asked — the whole point is to spare the
 person the wall of text in the first place. For genuinely short answers, skip it;
 an artifact there is just friction.
 
+**Skip it when** the moment calls for a fast reply, not a document:
+
+- A quick factual lookup, confirmation, or single yes/no.
+- A fast back-and-forth where dropping a file mid-conversation breaks the rhythm.
+- Code the user obviously wants inline to copy-paste right now.
+- A single opinion, recommendation, or decision with little supporting structure.
+
+When it's a close call, answer in chat. An unwanted artifact costs the reader a
+click and a context switch for nothing — under-triggering is the cheaper mistake.
+
 ## The workflow
 
 ### 1. Write the chat reply tight
@@ -73,7 +87,7 @@ the artifact.
 
 ### 2. Build the artifact from the template
 
-The file `assets/template.html` is a complete, self-contained HTML shell with the
+The file `assets/template.html` is a complete, single-file HTML shell with the
 theme, layout, components, and Mermaid wiring already in place. Copy it to your
 working/outputs directory, then fill in the content slots. Don't rebuild the CSS
 or re-derive the structure each time — the template exists so every artifact
@@ -112,7 +126,8 @@ selector is remembered per reader. All of this is built into the template's CSS
 variables, so you don't manage themes yourself — just write content with the
 components and both themes render correctly. Don't hardcode colors or fonts in
 your content; let the theme variables do the work. The available components are
-`.cards`/`.card` (stat tiles), `.callout` in `info`/`good`/`warn`/`bad`,
+`.cards`/`.card` (stat tiles — add `.qual` for a short word/phrase value instead
+of a number), `.callout` in `info`/`good`/`warn`/`bad`,
 `<details class="drop">` (collapsibles), `<div class="diagram">` wrapping a
 `.mermaid` block, `.terms`/`.term` (glossary), `.qa` (self-check), auto-styled
 `<table>`s, and — for design work — UI mockups (`.mockups` holding `.frame.browser`
@@ -120,10 +135,54 @@ or `.frame.phone` device frames around a `.screen` preview canvas). Compose the
 page from these rather than inventing new styles; see `references/content-patterns.md`
 for tables and mockups.
 
-### 3. Save and present it
+You don't build navigation: when a page has three or more `<h2>` sections the
+template auto-generates an "On this page" nav with scrollspy (a floating left rail
+on wide screens), so just write good section headings. Keep the at-a-glance cards
+and the learning layer regardless of length.
 
-Save the artifact as a single `.html` file in the outputs directory with a
-descriptive, kebab-case name (e.g. `how-jwt-auth-works.html`,
+**The template is one file but not fully offline.** Fonts, syntax highlighting,
+and Mermaid load from CDNs at runtime; the page degrades gracefully without a
+connection (code shows unstyled, a diagram shows its source) but isn't truly
+self-contained. Describe it as "a single HTML file" — don't promise it works with
+no network.
+
+### 3. One page by default; split only when it's genuinely big
+
+A single file with the auto-built "On this page" nav handles almost everything,
+including long topics — the nav and collapsible drops keep a long page navigable.
+Reach for **multiple linked files only past a real size threshold**: roughly when
+you'd otherwise have *four or more heavy `<h2>` sections that each need their own
+sub-sections, diagram, or code* — i.e. a page so long the TOC itself gets unwieldy.
+Most answers never hit this; prefer one page when in doubt.
+
+When you do split, give each page the full template (its own hero, cards, learning
+layer) and wire them together with the multi-file nav: a `.sitenav` row of page
+tabs at the top of every page (mark the current one `.here`) and a `.pagenav`
+prev/next pair at the bottom. Tag every internal link `class="page-link"` so the
+reader's theme choice follows them across pages. Name the files as a set
+(`extract-user-service-1-overview.html`, `-2-data-model.html`, …) and present the
+overview/index page. See `references/content-patterns.md` for the split pattern.
+
+### 4. Verify before you present
+
+The template ships with placeholder `SLOT` comments, demo cards, and a demo
+diagram. Before presenting, confirm none of that leaked through and the page
+actually renders. Quick gate:
+
+- **No leftovers.** Grep the file for `SLOT` and for the demo content
+  (`A[Start]`, `Path 1`, `Decision`) — there should be zero matches. Every card,
+  heading, and diagram is real content.
+- **Diagrams parse.** Validate each Mermaid block (a `validate_and_render_mermaid_diagram`
+  tool, if available, is the fastest check; otherwise eyeball it against the
+  gotchas in `references/content-patterns.md`). A broken diagram now falls back to
+  showing its source instead of a blank frame, but a clean render is the goal.
+- **Chat isn't a duplicate.** The full prose lives in the artifact, not also in
+  chat.
+
+### 5. Save and present it
+
+Save the artifact as a `.html` file in the outputs directory with a descriptive,
+kebab-case name (e.g. `how-jwt-auth-works.html`,
 `payment-refactor-walkthrough.html`). Then present it to the user with the
 `present_files` tool so they get a clickable card. If `present_files` isn't
 available, tell them the file path.
@@ -143,7 +202,7 @@ available, tell them the file path.
 
 - Pasting the full prose into chat *and* the artifact (pick one home for depth —
   the artifact).
-- A artifact that's just the wall of text with a background color. Structure is
+- An artifact that's just the wall of text with a background color. Structure is
   the entire value; if it isn't navigable and scannable, it hasn't done its job.
 - Diagrams that restate a sentence. Use them for genuine structure, flow, or
   comparison.
@@ -153,6 +212,7 @@ available, tell them the file path.
 
 - Template shell: `assets/template.html` — copy, then fill the slots.
 - Content structure + learning patterns: `references/content-patterns.md`.
-- Output: one self-contained `.html`, kebab-case name, in outputs, shown via
-  `present_files`.
+- Output: one `.html` (single file; loads fonts/highlighting/Mermaid from CDNs),
+  kebab-case name, in outputs, shown via `present_files`. Verify first: no `SLOT`
+  or demo content left, diagrams parse.
 - Chat stays short: TL;DR + 3–6 takeaways + pointer. Depth lives in the artifact.

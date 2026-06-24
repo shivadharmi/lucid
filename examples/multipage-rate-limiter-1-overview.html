@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designing a distributed rate limiter</title>
+<script>
+  /* Apply theme before paint to avoid a flash. Priority: URL hash (so theme
+     follows links between pages in multi-file mode) > saved choice > Dark. */
+  (function(){ try{
+    var h=(location.hash.match(/theme=(dark|white)/)||[])[1];
+    document.documentElement.setAttribute('data-theme', h||localStorage.getItem('lucid-theme')||'dark');
+  } catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
+</script>
+<!-- Fonts: Montserrat for text and Overpass for the uppercase labels, loaded as
+     webfonts. Swap them in the :root font variables to use a different pairing. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Overpass:wght@600;700&display=swap">
+<!-- Syntax highlighting (highlight.js). Token colors are themed in the CSS below. -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* ---------- TOKENS (defaults = Dark) ---------- */
+  :root{
+    color-scheme: dark;
+
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-5:24px; --space-6:32px; --space-7:48px; --space-8:64px;
+    --radius-xs:4px; --radius-sm:6px; --radius-md:8px; --radius-lg:12px; --radius-xl:16px; --radius-full:9999px;
+
+    --bg:#000000; --bg-subtle:#000000; --surface:#0d0d0d; --surface-2:#141414;
+    --border:rgba(255,255,255,.14); --border-strong:#333333;
+    --text-muted:rgba(255,255,255,.62); --text:rgba(255,255,255,.86); --text-strong:#ffffff;
+    --link:#ffffff;
+    --info:#9db8ff; --info-tint:rgba(157,184,255,.10);
+    --good:#86e6b0; --good-tint:rgba(134,230,176,.10);
+    --warn:#e9c46a; --warn-tint:rgba(233,196,106,.10);
+    --bad:#f29191;  --bad-tint:rgba(242,145,145,.10);
+    --shadow-sm:none;
+    --shadow-pop:0 0 0 1px rgba(255,255,255,.08),0 24px 48px rgba(0,0,0,.7);
+
+    /* highlighter mark */
+    --mark:rgba(233,196,106,.30); --mark-ink:#ffffff;
+    /* syntax highlighting tokens */
+    --code-bg:#0d0d0d;
+    --hl-keyword:#c3a6ff; --hl-string:#86e6b0; --hl-comment:rgba(255,255,255,.42);
+    --hl-number:#e9c46a; --hl-func:#9db8ff; --hl-attr:#9db8ff; --hl-type:#e9c46a;
+
+    --measure:92ch;
+    --font-body:"Montserrat","Helvetica Neue",Arial,sans-serif;
+    --font-display:var(--font-body);
+    --font-eyebrow:"Overpass","Montserrat",sans-serif;
+    --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+
+  /* ---------- White ---------- */
+  :root[data-theme="white"]{
+    color-scheme: light;
+    --bg:#ffffff; --bg-subtle:#f5f5f5; --surface:#ffffff; --surface-2:#f0f0f0;
+    --border:rgba(0,0,0,.12); --border-strong:#cccccc;
+    --text-muted:rgba(0,0,0,.60); --text:rgba(0,0,0,.86); --text-strong:#000000;
+    --link:#000000;
+    --info:#2f57d0; --info-tint:rgba(47,87,208,.07);
+    --good:#1f9d57; --good-tint:rgba(31,157,87,.08);
+    --warn:#b87514; --warn-tint:rgba(184,117,20,.08);
+    --bad:#cf3b3b;  --bad-tint:rgba(207,59,59,.07);
+    --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+    --shadow-pop:0 1px 0 rgba(0,0,0,.05),0 20px 40px rgba(0,0,0,.12);
+
+    --mark:#fff3bf; --mark-ink:#000000;
+    --code-bg:#f7f7f8;
+    --hl-keyword:#7b2fd0; --hl-string:#1f7a44; --hl-comment:rgba(0,0,0,.45);
+    --hl-number:#b06a12; --hl-func:#2f57d0; --hl-attr:#2f57d0; --hl-type:#b06a12;
+  }
+
+  /* ---------- BASE ---------- */
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-body); font-size:1.125rem; line-height:1.65;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:var(--measure); margin:0 auto; padding:var(--space-8) var(--space-5);}
+  @media (max-width:640px){ .wrap{padding:var(--space-6) var(--space-4);} }
+
+  /* headings: one sans (Montserrat) across all levels for a consistent look */
+  h1,h2,h3,h4{font-family:var(--font-display); color:var(--text-strong);}
+  h1{font-size:2.75rem; line-height:1.08; font-weight:800; letter-spacing:-.025em; margin:0 0 var(--space-4);}
+  h2{font-size:2rem;   line-height:1.15; font-weight:700; letter-spacing:-.02em; margin:var(--space-7) 0 var(--space-3);}
+  h3{font-size:1.5rem; line-height:1.2;  font-weight:700; letter-spacing:-.01em; margin:var(--space-6) 0 var(--space-2);}
+  h4{font-size:1.25rem;line-height:1.3;  font-weight:600; margin:var(--space-5) 0 var(--space-2);}
+  p{margin:0 0 var(--space-4);}
+  ul,ol{margin:0 0 var(--space-4); padding-left:1.4em;}
+  li{margin:.25em 0;}
+  a{color:var(--link); text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px;}
+  strong{color:var(--text-strong); font-weight:700;}
+  small,.small{font-size:.875rem;}
+  hr{border:none; border-top:1px solid var(--border); margin:var(--space-6) 0;}
+
+  code,kbd{font-family:var(--font-mono);}
+  :not(pre)>code{font-size:.875em; background:var(--surface-2); color:var(--text-strong); padding:.12em .4em; border-radius:var(--radius-xs); border:1px solid var(--border);}
+  pre{font-family:var(--font-mono); font-size:.875rem; line-height:1.55; background:var(--code-bg); color:var(--text); border:1px solid var(--border); border-radius:var(--radius-md); padding:var(--space-4) var(--space-5); overflow-x:auto; margin:0 0 var(--space-4);}
+  pre code{background:none; border:none; padding:0; font-size:inherit; color:inherit;}
+
+  /* highlighter mark */
+  mark{background:var(--mark); color:var(--mark-ink); padding:.05em .3em; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone;}
+
+  /* syntax highlighting tokens (highlight.js) */
+  .hljs{color:var(--text); background:transparent;}
+  .hljs-comment,.hljs-quote{color:var(--hl-comment); font-style:italic;}
+  .hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-built_in,.hljs-name,.hljs-tag,.hljs-doctag{color:var(--hl-keyword);}
+  .hljs-string,.hljs-regexp,.hljs-symbol,.hljs-template-tag,.hljs-addition,.hljs-meta-string{color:var(--hl-string);}
+  .hljs-number,.hljs-bullet{color:var(--hl-number);}
+  .hljs-title,.hljs-title.function_,.hljs-section{color:var(--hl-func);}
+  .hljs-attr,.hljs-attribute,.hljs-property,.hljs-variable,.hljs-template-variable,.hljs-selector-attr,.hljs-selector-class,.hljs-selector-id{color:var(--hl-attr);}
+  .hljs-type,.hljs-class .hljs-title,.hljs-params,.hljs-meta{color:var(--hl-type);}
+  .hljs-emphasis{font-style:italic;} .hljs-strong{font-weight:700;}
+  .hljs-deletion{color:var(--bad);}
+
+  /* ---------- HERO + THEME SWITCHER ---------- */
+  .eyebrow{font-family:var(--font-eyebrow); font-size:.8125rem; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:var(--text-strong); margin:0 0 var(--space-3);}
+  .lede{font-size:1.25rem; line-height:1.5; color:var(--text-muted); margin:0;}
+  header.hero{margin-bottom:var(--space-6);}
+
+  .theme-switch{position:fixed; top:var(--space-4); right:var(--space-4); z-index:50;}
+  .theme-switch select{
+    appearance:none; -webkit-appearance:none;
+    font-family:var(--font-eyebrow); font-size:.75rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--text); background:var(--surface);
+    border:1px solid var(--border-strong); border-radius:var(--radius-full);
+    padding:8px 30px 8px 14px; cursor:pointer; box-shadow:var(--shadow-sm);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 11px center;
+  }
+  .theme-switch select:hover{border-color:var(--text-muted);}
+  .theme-switch select:focus-visible{outline:2px solid var(--link); outline-offset:2px;}
+
+  /* ---------- STAT CARDS ---------- */
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:var(--space-4); margin:var(--space-5) 0 var(--space-3);}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:var(--space-5);}
+  .card .k{font-family:var(--font-eyebrow); font-size:.75rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); margin:0 0 var(--space-2);}
+  .card .v{font-family:var(--font-display); font-size:1.875rem; font-weight:800; line-height:1.1; letter-spacing:-.02em; color:var(--text-strong); margin:0;}
+  .card .s{font-size:.875rem; color:var(--text-muted); margin:var(--space-2) 0 0;}
+  /* qualitative variant: for a short word/phrase value (a verdict, a name), not a number */
+  .card.qual .v{font-size:1.0625rem; font-weight:700; line-height:1.3; letter-spacing:normal;}
+
+  /* ---------- CALLOUTS ---------- */
+  .callout{border:1px solid var(--border); border-left:3px solid var(--c,var(--info)); background:var(--ct,var(--info-tint)); border-radius:var(--radius-md); padding:var(--space-3) var(--space-4); margin:var(--space-4) 0;}
+  .callout>:last-child{margin-bottom:0;}
+  .callout .lbl{display:flex; align-items:center; gap:var(--space-2); font-weight:700; font-size:.875rem; letter-spacing:.01em; color:var(--c,var(--info)); margin-bottom:var(--space-2);}
+  .callout .lbl svg{width:16px; height:16px; flex:none;}
+  .callout.info{--c:var(--info); --ct:var(--info-tint);}
+  .callout.good{--c:var(--good); --ct:var(--good-tint);}
+  .callout.warn{--c:var(--warn); --ct:var(--warn-tint);}
+  .callout.bad{--c:var(--bad);  --ct:var(--bad-tint);}
+
+  /* ---------- DETAILS (drop) ---------- */
+  details.drop{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:0 var(--space-4); margin:var(--space-3) 0;}
+  details.drop>summary{cursor:pointer; font-weight:700; padding:var(--space-3) 0; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:var(--space-3);}
+  details.drop>summary::-webkit-details-marker{display:none;}
+  details.drop>summary::after{content:""; width:8px; height:8px; flex:none; border-right:2px solid var(--text-muted); border-bottom:2px solid var(--text-muted); transform:rotate(45deg); transition:transform .2s;}
+  details.drop[open]>summary::after{transform:rotate(-135deg);}
+  details.drop[open]>summary{border-bottom:1px solid var(--border);}
+  details.drop>*:not(summary){margin-top:var(--space-3);}
+  details.drop>*:last-child{margin-bottom:var(--space-4);}
+
+  /* ---------- DIAGRAM (with fullscreen-expand) ---------- */
+  .diagram{position:relative; background:var(--bg-subtle); border:1px solid var(--border); border-radius:var(--radius-lg); padding:var(--space-4); margin:var(--space-5) 0; overflow-x:auto;}
+  .diagram .mermaid{margin:0; width:100%; text-align:center;}
+  /* Natural size (driven by the Mermaid fontSize below), centered, only shrinking
+     if it would overflow the column. The expand button gives a full-screen view. */
+  .diagram svg{max-width:100% !important; height:auto !important; display:inline-block; margin:0 auto;}
+  .dia-expand{position:absolute; top:10px; right:10px; z-index:3; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; background:var(--surface); color:var(--text-muted); border:1px solid var(--border-strong); border-radius:var(--radius-sm); cursor:pointer; box-shadow:var(--shadow-sm);}
+  .dia-expand:hover{color:var(--text-strong); border-color:var(--text-muted);}
+  .dia-expand svg{width:16px; height:16px;}
+  .diagram:fullscreen{display:flex; align-items:center; justify-content:center; background:var(--bg); padding:var(--space-6); border:none; border-radius:0;}
+  .diagram:-webkit-full-screen{display:flex; align-items:center; justify-content:center; background:var(--bg); padding:var(--space-6);}
+  .diagram:fullscreen svg{width:auto !important; height:90vh !important; max-width:96vw !important;}
+  .diagram:fullscreen .dia-expand{top:18px; right:18px;}
+  /* shown if Mermaid can't load/parse (offline, CSP, or a syntax error) */
+  .dia-fallback{color:var(--text-muted); font-size:.85rem; margin:0 0 var(--space-2);}
+
+  /* ---------- ON-THIS-PAGE NAV: collapsible left sidebar (auto-built, 3+ h2s) ----------
+     The panel reserves its own column and never overlaps the content: on wide
+     screens it pushes the content right; on narrow screens it slides over with a
+     backdrop. A toggle button opens/closes it; the state is remembered. */
+  :root{ --toc-w:268px; }
+  .wrap{ transition:margin-left .22s ease; }
+  .nav-toggle{position:fixed; top:var(--space-4); left:var(--space-4); z-index:60; width:40px; height:40px; align-items:center; justify-content:center; display:none; background:var(--surface); color:var(--text-strong); border:1px solid var(--border-strong); border-radius:var(--radius-sm); cursor:pointer; box-shadow:var(--shadow-sm);}
+  .nav-toggle:hover{border-color:var(--text-muted);}
+  .nav-toggle:focus-visible{outline:2px solid var(--link); outline-offset:2px;}
+  .nav-toggle svg{width:18px; height:18px;}
+  .has-toc .nav-toggle{display:inline-flex;}
+  .nav-backdrop{position:fixed; inset:0; z-index:54; background:rgba(0,0,0,.45); opacity:0; pointer-events:none; transition:opacity .2s;}
+  .toc{position:fixed; top:0; left:0; bottom:0; width:var(--toc-w); z-index:55; background:var(--surface); border-right:1px solid var(--border); padding:calc(var(--space-7) + var(--space-2)) var(--space-5) var(--space-5); overflow-y:auto; transform:translateX(-100%); transition:transform .22s ease; -webkit-overflow-scrolling:touch;}
+  .toc .toc-h{font-family:var(--font-eyebrow); font-size:.72rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--text-muted); margin:0 0 var(--space-3);}
+  .toc ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px;}
+  .toc li{margin:0;}
+  .toc a{display:block; text-decoration:none; color:var(--text-muted); font-size:.9rem; line-height:1.35; padding:var(--space-1) var(--space-3); border-left:2px solid transparent;}
+  .toc a:hover{color:var(--text-strong);}
+  .toc a.active{color:var(--text-strong); border-left-color:var(--link); background:var(--surface-2);}
+  body.nav-open .toc{transform:none;}
+  body.nav-open .nav-backdrop{opacity:1; pointer-events:auto;}
+  /* Wide screens: reserve space so the panel never covers the content. */
+  @media (min-width:1080px){
+    body.nav-open .wrap{margin-left:var(--toc-w);}
+    body.nav-open .nav-backdrop{opacity:0; pointer-events:none;}
+  }
+
+  /* ---------- MULTI-PAGE NAV (true multi-file mode only) ---------- */
+  .sitenav{display:flex; flex-wrap:wrap; gap:var(--space-2); margin:0 0 var(--space-6);}
+  .sitenav a,.sitenav .here{font-family:var(--font-eyebrow); font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; text-decoration:none; color:var(--text-muted); border:1px solid var(--border); border-radius:var(--radius-full); padding:5px 12px;}
+  .sitenav a:hover{color:var(--text-strong); border-color:var(--text-muted);}
+  .sitenav .here{color:var(--text-strong); background:var(--surface-2); border-color:var(--border-strong);}
+  .pagenav{display:flex; justify-content:space-between; gap:var(--space-3); margin:var(--space-7) 0 0; padding-top:var(--space-4); border-top:1px solid var(--border);}
+  .pagenav a{flex:1; max-width:48%; text-decoration:none; color:var(--text-strong); border:1px solid var(--border); border-radius:var(--radius-md); padding:var(--space-3) var(--space-4);}
+  .pagenav a:hover{border-color:var(--text-muted);}
+  .pagenav a.next{text-align:right; margin-left:auto;}
+  .pagenav .pk{display:block; font-family:var(--font-eyebrow); font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;}
+
+  /* ---------- TABLES ---------- */
+  .table-wrap{overflow-x:auto; margin:var(--space-4) 0;}
+  table{border-collapse:collapse; width:100%; font-size:.95rem; border:1px solid var(--border);}
+  th,td{text-align:left; padding:var(--space-3) var(--space-4); border-bottom:1px solid var(--border); vertical-align:top;}
+  thead th{font-family:var(--font-eyebrow); font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); background:var(--surface-2); white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:nth-child(even) td{background:var(--bg-subtle);}
+  td strong{color:var(--text-strong);}
+  table.plain tbody tr:nth-child(even) td{background:transparent;}
+
+  /* ---------- UI MOCKUPS (design previews) ---------- */
+  .mockups{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:var(--space-5); margin:var(--space-5) 0; align-items:start;}
+  figure.mock{margin:0; display:flex; flex-direction:column; gap:var(--space-2);}
+  figure.mock figcaption{font-family:var(--font-eyebrow); font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); text-align:center;}
+
+  .frame{border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; background:var(--surface); box-shadow:var(--shadow-pop);}
+  .frame.browser>.bar{display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--surface-2); border-bottom:1px solid var(--border);}
+  .frame.browser>.bar .dot{width:10px; height:10px; border-radius:50%; background:var(--border-strong); flex:none;}
+  .frame.browser>.bar .url{flex:1; min-width:0; font-family:var(--font-mono); font-size:.72rem; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-full); padding:3px 10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .frame.phone{max-width:300px; margin:0 auto; border-radius:30px; padding:10px; background:#0a0a0a; border:1px solid #2a2a2a;}
+  .frame.phone>.screen{border-radius:22px; min-height:380px;}
+  .frame.phone .notch{height:20px; display:flex; justify-content:center;}
+  .frame.phone .notch::before{content:""; width:90px; height:16px; background:#0a0a0a; border-radius:0 0 12px 12px;}
+
+  /* the preview canvas: light by default (most UIs); add class "dark" for dark UI */
+  .screen{position:relative; background:var(--s-bg); color:var(--s-ink); min-height:180px; overflow:hidden; font-size:14px; line-height:1.45;
+    --s-bg:#ffffff; --s-ink:#1a1d21; --s-muted:#6b7280; --s-line:#e6e8eb; --s-soft:#f3f4f6; --s-accent:#2f6df6;}
+  .screen.dark{--s-bg:#16181d; --s-ink:#f4f5f7; --s-muted:#9aa0aa; --s-line:#2a2d34; --s-soft:#22252b; --s-accent:#5b8cff;}
+
+  /* wireframe primitives — use inside a .screen to sketch a UI fast */
+  .ui-bar{display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--s-line); background:var(--s-bg);}
+  .ui-pad{padding:14px;}
+  .ui-row{display:flex; gap:10px; align-items:center;}
+  .ui-col{display:flex; flex-direction:column; gap:10px;}
+  .ui-title{font-weight:700; color:var(--s-ink); font-size:.95rem;}
+  .ui-muted{color:var(--s-muted); font-size:.8rem;}
+  .ui-block{background:var(--s-soft); border-radius:6px; height:12px;}
+  .ui-card{border:1px solid var(--s-line); border-radius:10px; padding:12px; background:var(--s-bg);}
+  .ui-input{display:block; width:100%; border:1px solid var(--s-line); border-radius:8px; padding:8px 10px; color:var(--s-muted); background:var(--s-bg); font-size:.8rem;}
+  .ui-btn{display:inline-block; background:var(--s-accent); color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; font-size:.8rem; text-align:center; cursor:default;}
+  .ui-btn.ghost{background:transparent; border:1px solid var(--s-line); color:var(--s-ink);}
+  .ui-chip{display:inline-block; background:var(--s-soft); color:var(--s-muted); border-radius:var(--radius-full); padding:3px 10px; font-size:.72rem;}
+  .ui-avatar{width:32px; height:32px; border-radius:50%; background:var(--s-soft); flex:none;}
+  .ui-divider{height:1px; background:var(--s-line); margin:4px 0;}
+
+  /* ---------- GLOSSARY ---------- */
+  .terms{border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; margin:var(--space-4) 0;}
+  .term{display:grid; grid-template-columns:minmax(110px,180px) 1fr; gap:var(--space-4); padding:var(--space-3) var(--space-4); background:var(--surface); border-top:1px solid var(--border);}
+  .term:first-child{border-top:none;}
+  .term .t{font-weight:700; color:var(--text-strong);}
+  .term .d{color:var(--text-muted); font-size:.9375rem;}
+  @media (max-width:520px){ .term{grid-template-columns:1fr; gap:var(--space-1);} }
+
+  /* ---------- SELF-CHECK ---------- */
+  .qa{margin:var(--space-2) 0;}
+  .qa summary{cursor:pointer; font-weight:700; padding:var(--space-3) var(--space-4); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-md); list-style:none;}
+  .qa summary::-webkit-details-marker{display:none;}
+  .qa[open] summary{border-radius:var(--radius-md) var(--radius-md) 0 0;}
+  .qa .a{border:1px solid var(--border); border-top:none; border-radius:0 0 var(--radius-md) var(--radius-md); padding:var(--space-3) var(--space-4); background:var(--surface);}
+  .qa .a>:last-child{margin-bottom:0;}
+
+  footer{margin-top:var(--space-7); padding-top:var(--space-4); border-top:1px solid var(--border); color:var(--text-muted); font-size:.875rem;}
+</style>
+</head>
+<body>
+
+<div class="theme-switch">
+  <select id="themeSelect" aria-label="Theme">
+    <option value="dark">Dark</option>
+    <option value="white">White</option>
+  </select>
+</div>
+
+<div class="wrap">
+  <nav class="sitenav" aria-label="Pages">
+  <span class="here">Overview</span>
+  <a class="page-link" href="multipage-rate-limiter-2-algorithms.html">Algorithms</a>
+  <a class="page-link" href="multipage-rate-limiter-3-distributed.html">Distributed</a>
+</nav>
+
+  <header class="hero">
+    <p class="eyebrow">System design · Page 1 of 3</p>
+    <h1>Designing a distributed rate limiter</h1>
+    <p class="lede">A guided, three-part walkthrough: the problem and the solution shape here, the algorithms next, and the distributed implementation last.</p>
+  </header>
+
+  <section class="cards">
+    <div class="card"><p class="k">Guide</p><p class="v">3 parts</p><p class="s">Overview, algorithms, distributed build</p></div>
+    <div class="card qual"><p class="k">Core choice</p><p class="v">Token bucket</p><p class="s">The default that balances bursts and fairness</p></div>
+    <div class="card qual"><p class="k">Hard part</p><p class="v">Coordination</p><p class="s">One global limit across many servers</p></div>
+    <div class="card"><p class="k">Target</p><p class="v">10k req/s</p><p class="s">Per-key limits at scale</p></div>
+  </section>
+
+
+  <h2>Why rate limiting is harder than it looks</h2>
+  <p>A rate limiter answers one question — <em>should this request be allowed right now?</em> — but the naive answer (count requests per minute) breaks in three ways: it allows <strong>bursts</strong> at window boundaries, it needs <strong>per-key</strong> state for millions of keys, and once you run more than one server that state has to be <mark>shared and updated atomically</mark>. The interesting engineering is all in those three words.</p>
+
+  <div class="callout info">
+    <div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M11 12h1v4h1"></path></svg>Key idea</div>
+    <p>Rate limiting is a <strong>counting problem wrapped in a concurrency problem</strong>. The algorithm decides what to count; the hard part is counting it correctly when many servers update the same number at once.</p>
+  </div>
+
+  <h2>The shape of a solution</h2>
+  <p>Every limiter, regardless of algorithm, sits in the same place in the request path: in front of your handler, keyed by something (user, IP, API key), with a fast shared store behind it.</p>
+  <div class="diagram">
+    <div class="mermaid">
+flowchart TD
+    A[Request arrives]:::accent --> B[Derive key
+user / IP / API key]
+    B --> C{Under limit
+for this key?}
+    C -->|yes| D[Allow, decrement budget]:::good
+    C -->|no| E["Reject (429),
+set Retry-After"]:::bad
+    D --> F[Handler runs]
+    class C accent
+    </div>
+  </div>
+
+  <h2>What's on the other pages</h2>
+  <p>This guide is split so each page stays followable on its own:</p>
+  <ul>
+    <li><strong><a class="page-link" href="multipage-rate-limiter-2-algorithms.html">Algorithms</a></strong> — fixed window, sliding log, sliding-window counter, and token bucket, with a comparison table and when to pick each.</li>
+    <li><strong><a class="page-link" href="multipage-rate-limiter-3-distributed.html">Distributed implementation</a></strong> — making it correct across many servers with Redis and Lua, plus the race, clock-skew, and store-down failure modes.</li>
+  </ul>
+
+  <h2>Make it stick</h2>
+  <div class="callout good">
+    <div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>Mental model</div>
+    <p>Think of each key as a <strong>prepaid debit card</strong> that refills on a schedule. A request is a small purchase: if the card has balance it goes through and the balance drops; if not, it's declined. The algorithms are just different refill rules; the distributed part is making sure two terminals can't both spend the last dollar.</p>
+  </div>
+  <div class="callout warn">
+    <div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>Common pitfall</div>
+    <p>Teams reach for the fanciest algorithm first. In practice the algorithm is the easy 20%; the boundary bursts and the cross-server race conditions are what actually page you. Pick a simple algorithm and get the coordination right.</p>
+  </div>
+
+
+  <nav class="pagenav">
+  <a class="page-link next" href="multipage-rate-limiter-2-algorithms.html"><span class="pk">Next</span>Algorithms</a>
+</nav>
+
+  <footer>A worked study guide. Illustrative values; tune limits to your traffic.</footer>
+</div>
+
+<!-- Theme switcher + diagram fullscreen + Mermaid re-theming. Remove ONLY the
+     Mermaid import if the page has no .mermaid diagram. -->
+<script type="module">
+  const root = document.documentElement;
+  const sel = document.getElementById("themeSelect");
+  const stored = () => { try{
+    const h = (location.hash.match(/theme=(dark|white)/)||[])[1];
+    return h || localStorage.getItem("lucid-theme") || "dark";
+  }catch(e){ return "dark"; } };
+  const isDark = () => root.getAttribute("data-theme") !== "white";
+
+  // --- Mermaid (re-renders on theme change) ---
+  const nodes = [...document.querySelectorAll(".mermaid")];
+  const sources = nodes.map(n => n.textContent);
+  let mermaid = null;
+  // Theme-aware node coloring. Authors tag nodes in a flowchart with a class —
+  // e.g. `A:::accent`, or `class A,B good` — and these classDefs supply the colors.
+  const CLASSDEFS = {
+    dark: ["classDef accent fill:#10243f,stroke:#9db8ff,color:#dbe6ff,stroke-width:1.5px;",
+           "classDef good fill:#10271a,stroke:#86e6b0,color:#c6f5da,stroke-width:1.5px;",
+           "classDef warn fill:#2a2310,stroke:#e9c46a,color:#f3dd9e,stroke-width:1.5px;",
+           "classDef bad fill:#2a1414,stroke:#f29191,color:#ffcaca,stroke-width:1.5px;",
+           "classDef muted fill:#141414,stroke:#444,color:#bdbdbd;"].join("\n"),
+    white: ["classDef accent fill:#eef4ff,stroke:#2f57d0,color:#15306e,stroke-width:1.5px;",
+            "classDef good fill:#eafaf0,stroke:#1f9d57,color:#0f5e34,stroke-width:1.5px;",
+            "classDef warn fill:#fdf4e3,stroke:#b87514,color:#7a4e0e,stroke-width:1.5px;",
+            "classDef bad fill:#fdecec,stroke:#cf3b3b,color:#8a2020,stroke-width:1.5px;",
+            "classDef muted fill:#f3f3f3,stroke:#bbb,color:#555;"].join("\n")
+  };
+  // If Mermaid can't load (offline/CSP) or a diagram won't parse, show the source
+  // instead of leaving an empty frame, so the page still degrades to readable.
+  function fallbackDiagram(n, src){
+    n.innerHTML = "";
+    const note = document.createElement("p");
+    note.className = "dia-fallback";
+    note.textContent = "Diagram couldn't render here. Source below.";
+    const pre = document.createElement("pre");
+    pre.textContent = src.trim();
+    n.appendChild(note); n.appendChild(pre);
+  }
+  async function renderDiagrams(){
+    if (!nodes.length) return;
+    try {
+      if (!mermaid) mermaid = (await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")).default;
+    } catch(e){
+      nodes.forEach((n,i)=> fallbackDiagram(n, sources[i]));
+      return;
+    }
+    const dark = isDark();
+    const cd = dark ? CLASSDEFS.dark : CLASSDEFS.white;
+    mermaid.initialize({ startOnLoad:false, securityLevel:"loose", theme:"base",
+      fontFamily:"Montserrat, Helvetica Neue, Arial, sans-serif",
+      flowchart:{ htmlLabels:true, useMaxWidth:false, nodeSpacing:45, rankSpacing:45 },
+      sequence:{ useMaxWidth:false }, gantt:{ useMaxWidth:false },
+      themeVariables: dark
+        ? { darkMode:true, background:"#000000", primaryColor:"#0d0d0d", primaryTextColor:"#ffffff",
+            primaryBorderColor:"#333333", lineColor:"rgba(255,255,255,0.6)", secondaryColor:"#141414",
+            tertiaryColor:"#141414", fontSize:"15px" }
+        : { darkMode:false, background:"#ffffff", primaryColor:"#f5f5f5", primaryTextColor:"#000000",
+            primaryBorderColor:"#cccccc", lineColor:"rgba(0,0,0,0.6)", secondaryColor:"#f0f0f0",
+            tertiaryColor:"#f0f0f0", fontSize:"15px" } });
+    // Render each diagram on its own so one bad diagram can't blank the rest.
+    for (let i=0;i<nodes.length;i++){
+      const n = nodes[i];
+      n.removeAttribute("data-processed");
+      let src = sources[i];
+      if (/^\s*(flowchart|graph)\b/.test(src)) src = src + "\n" + cd;
+      n.innerHTML = src;
+      try { await mermaid.run({ nodes:[n] }); }
+      catch(err){ fallbackDiagram(n, sources[i]); }
+    }
+  }
+
+  // --- Fullscreen expand button on each diagram ---
+  const EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+  document.querySelectorAll(".diagram").forEach(d => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "dia-expand"; b.setAttribute("aria-label","Expand diagram to full screen"); b.title = "Expand";
+    b.innerHTML = EXPAND;
+    b.addEventListener("click", () => {
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      (d.requestFullscreen || d.webkitRequestFullscreen || (()=>{})).call(d);
+    });
+    d.appendChild(b);
+  });
+
+  // --- Cross-page links (multi-file mode): carry the current theme in the URL
+  //     hash so the reader's choice follows them between pages even when
+  //     localStorage is unavailable (e.g. some file:// contexts). Tag internal
+  //     page links with class "page-link". ---
+  function syncCrossPageLinks(){
+    const t = root.getAttribute("data-theme") || "dark";
+    document.querySelectorAll("a.page-link").forEach(a => {
+      const base = (a.getAttribute("href") || "").split("#")[0];
+      if (base) a.setAttribute("href", base + "#theme=" + t);
+    });
+  }
+
+  // --- Theme ---
+  function setTheme(v){ root.setAttribute("data-theme", v); try{ localStorage.setItem("lucid-theme", v); }catch(e){} syncCrossPageLinks(); renderDiagrams(); }
+  sel.value = stored();
+  root.setAttribute("data-theme", stored());
+  syncCrossPageLinks();
+  sel.addEventListener("change", () => setTheme(sel.value));
+
+  // --- Auto "On this page" sidebar + toggle + scrollspy (only when 3+ sections) ---
+  (function(){
+    const wrap = document.querySelector(".wrap");
+    const heads = [...document.querySelectorAll(".wrap h2")];
+    if (!wrap || heads.length < 3) return;
+    const seen = {};
+    heads.forEach((h,i) => {
+      let id = h.id || (h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || ("section-"+i));
+      while (seen[id]) id += "-x";
+      seen[id] = 1; h.id = id;
+    });
+    // Build the sidebar panel (fixed; appended to body, not into the content flow).
+    const nav = document.createElement("nav");
+    nav.className = "toc"; nav.id = "lucidToc"; nav.setAttribute("aria-label","On this page");
+    const ul = document.createElement("ul");
+    heads.forEach(h => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = "#" + h.id; a.textContent = h.textContent;
+      li.appendChild(a); ul.appendChild(li);
+    });
+    const hd = document.createElement("p"); hd.className = "toc-h"; hd.textContent = "On this page";
+    nav.appendChild(hd); nav.appendChild(ul);
+    const back = document.createElement("div"); back.className = "nav-backdrop";
+    const HAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
+    const X   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "nav-toggle"; btn.setAttribute("aria-controls","lucidToc"); btn.setAttribute("aria-label","Toggle contents");
+    document.body.appendChild(nav); document.body.appendChild(back); document.body.appendChild(btn);
+    root.classList.add("has-toc");
+
+    const isOpen = () => document.body.classList.contains("nav-open");
+    function setOpen(open){
+      document.body.classList.toggle("nav-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.innerHTML = open ? X : HAM;
+      try{ localStorage.setItem("lucid-nav", open ? "1" : "0"); }catch(e){}
+    }
+    let pref = null; try{ pref = localStorage.getItem("lucid-nav"); }catch(e){}
+    setOpen(pref !== null ? pref === "1" : window.innerWidth >= 1080);  // default: open on wide
+    btn.addEventListener("click", () => setOpen(!isOpen()));
+    back.addEventListener("click", () => setOpen(false));
+    nav.addEventListener("click", e => { if (e.target.tagName === "A" && window.innerWidth < 1080) setOpen(false); });
+
+    const links = [...nav.querySelectorAll("a")];
+    const spy = () => {
+      let cur = heads[0];
+      for (const h of heads){ if (h.getBoundingClientRect().top <= 140) cur = h; else break; }
+      links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + cur.id));
+    };
+    spy(); window.addEventListener("scroll", spy, {passive:true});
+  })();
+
+  // --- Syntax highlighting (highlight.js, loaded in <head>) ---
+  function highlightCode(){
+    const run = () => document.querySelectorAll("pre code").forEach(el => {
+      if(!el.dataset.hl){ try{ window.hljs.highlightElement(el); el.dataset.hl = "1"; }catch(e){} }
+    });
+    if (window.hljs) run(); else window.addEventListener("load", run);
+  }
+  highlightCode();
+  renderDiagrams();
+</script>
+</body>
+</html>

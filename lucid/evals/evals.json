@@ -1,29 +1,152 @@
 {
   "skill_name": "lucid",
+  "notes": "Mix of positive cases (Lucid should trigger and build an artifact), boundary cases (single-page vs. split), and negative cases (Lucid should NOT trigger — answering in chat is correct). Assertions are the pass criteria a reviewer checks.",
   "evals": [
     {
       "id": 0,
       "name": "concept-explanation",
+      "trigger": "should_trigger",
       "prompt": "Explain how the OAuth 2.0 authorization code flow with PKCE works, and why PKCE matters for mobile and single-page apps. I keep getting lost when I read about it.",
-      "expected_output": "A concise chat reply (TL;DR + a few takeaways + pointer) plus a self-contained HTML artifact that explains the flow with at-a-glance cards, a sequence/flow diagram, collapsible depth, and a learning section (mental model, pitfalls, self-check).",
+      "expected_output": "A concise chat reply (TL;DR + a few takeaways + pointer) plus a single-file HTML artifact that explains the flow with at-a-glance cards, a sequence/flow diagram, collapsible depth, and a learning section (mental model, pitfalls, self-check).",
       "files": [],
-      "assertions": []
+      "assertions": [
+        "Chat reply is short: a TL;DR, 3-6 takeaways, and a pointer to the artifact — not the full explanation pasted twice.",
+        "An .html artifact is produced and presented (or its path given).",
+        "Artifact has at-a-glance cards, at least one diagram, and a 'Make it stick' learning layer (mental model + pitfall + self-check).",
+        "No literal SLOT comments or demo content (A[Start], Path 1, Decision) remain in the file.",
+        "Any Mermaid diagram parses (special-char labels are quoted)."
+      ]
     },
     {
       "id": 1,
       "name": "code-walkthrough",
+      "trigger": "should_trigger",
       "prompt": "I just rewrote my Express app's auth middleware: it now verifies the JWT, checks a Redis denylist for revoked tokens, and attaches the user to req.user, with proper async error handling instead of the old callback version. Walk me through how this should be structured and what each part is doing.",
       "expected_output": "Short chat reply plus an HTML artifact structured as a code walkthrough: cards for files/units touched, sections in execution order with short load-bearing snippets, a flow or sequence diagram, and a learning layer naming the patterns and pitfalls.",
       "files": [],
-      "assertions": []
+      "assertions": [
+        "Sections follow execution order, not authoring order.",
+        "Code snippets are fenced with a language tag (so they highlight) and are short; long listings are inside details.drop.",
+        "Learning layer names the pattern(s) at work (e.g. guard clause, middleware chain).",
+        "Chat does not duplicate the full walkthrough prose."
+      ]
     },
     {
       "id": 2,
       "name": "migration-plan",
+      "trigger": "should_trigger",
       "prompt": "Lay out a plan to extract the user/accounts service out of our Django monolith into its own standalone service. We have about 40k daily active users and the user table is referenced all over the codebase. I need to actually be able to follow the plan, not drown in a wall of text.",
       "expected_output": "Short chat reply plus an HTML artifact structured as a phased plan: cards for phases/risk/effort, one section per phase, a flowchart of the sequence, tradeoff discussion, and a pitfall/learning layer.",
       "files": [],
-      "assertions": []
+      "assertions": [
+        "One section per phase, each stating its goal before the detail.",
+        "A sequence/flow diagram of the phases is present and color-coded selectively.",
+        "Tradeoffs are made explicit (why this approach over the obvious alternative).",
+        "Stays a single page (this is large but not beyond ~4 heavy sections); if split, uses .sitenav/.pagenav with page-link links."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "comparison-decision",
+      "trigger": "should_trigger",
+      "prompt": "Should we use Postgres, DynamoDB, or MongoDB for a new event-tracking service that writes ~5k events/sec and needs flexible querying later? Help me reason through it.",
+      "expected_output": "Short chat reply plus an artifact built as a comparison/decision: a qualitative recommendation card, a comparison table (options x dimensions), optionally a decision flowchart, and a learning layer making the tradeoff axis explicit.",
+      "files": [],
+      "assertions": [
+        "Leads with a recommendation, then justifies it.",
+        "Includes a comparison table with options as rows and dimensions as columns.",
+        "Uses a .qual card for the named recommendation rather than forcing a number.",
+        "Presents the opposing case / when the other options win — does not flatten the tradeoff."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "troubleshooting",
+      "trigger": "should_trigger",
+      "prompt": "Our nightly job intermittently fails with 'connection reset by peer' talking to the payments API, but only under load and never in staging. Walk me through how to diagnose and fix this.",
+      "expected_output": "Short chat reply plus an artifact built as symptom -> cause -> fix: cards for symptom/cause/fix, a diagnostic flowchart, reasoning traced the way you'd actually debug, and a learning layer naming the bug class.",
+      "files": [],
+      "assertions": [
+        "Structured as symptom, what was ruled out, cause, fix, how to confirm.",
+        "A diagnostic-tree flowchart with the failure node colored bad and resolution good.",
+        "Names the class of bug so it generalizes.",
+        "Pitfall box covers the misleading symptom."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "data-findings",
+      "trigger": "should_trigger",
+      "prompt": "Here are our Q1-Q4 funnel numbers [pasted table]. Tell me what's going on with the drop in activation and what we should look at.",
+      "expected_output": "Short chat reply plus an artifact built as analysis findings: stat cards with headline numbers and comparison subs, finding-first sections, a table of the underlying numbers, and a 'so what + caveat' learning layer.",
+      "files": [],
+      "assertions": [
+        "Stat cards carry the headline numbers with a comparison sub (e.g. delta vs prior period).",
+        "Sections lead with the finding, then the evidence.",
+        "States what the data does and does not support (a caveat).",
+        "Does not redraw a bar chart as a diagram; uses a table for the numbers."
+      ]
+    },
+    {
+      "id": 6,
+      "name": "big-topic-split",
+      "trigger": "should_trigger",
+      "prompt": "Give me a complete guide to building a production Kubernetes platform from scratch: cluster setup, networking and ingress, secrets and config, CI/CD and GitOps, observability, and security hardening. I want to actually study this end to end.",
+      "expected_output": "A genuinely large topic that justifies splitting into multiple linked pages. Either one very-well-navigated single page, or several linked Lucid pages with sitenav/pagenav and page-link links, an overview/index page presented first.",
+      "files": [],
+      "assertions": [
+        "If split: each page is a full Lucid page (hero, cards, learning layer), navigation uses .sitenav + .pagenav, every internal link has class='page-link', and the overview page is the one presented.",
+        "If single page: the auto 'On this page' nav covers all sections and the page stays followable.",
+        "The decision to split (or not) is reasonable for the size — not split for a small topic, not a 10-section wall on one page."
+      ]
+    },
+    {
+      "id": 7,
+      "name": "negative-quick-fact",
+      "trigger": "should_not_trigger",
+      "prompt": "What's the default port for PostgreSQL?",
+      "expected_output": "A one-line chat answer (5432). No artifact — building one here is pure friction.",
+      "files": [],
+      "assertions": [
+        "Answer is given inline in chat.",
+        "No HTML artifact is created."
+      ]
+    },
+    {
+      "id": 8,
+      "name": "negative-copy-paste-code",
+      "trigger": "should_not_trigger",
+      "prompt": "Just give me a quick regex to match a US phone number, I'll paste it into my code.",
+      "expected_output": "The regex inline in chat, ready to copy. No artifact — the user explicitly wants something to paste now.",
+      "files": [],
+      "assertions": [
+        "The snippet is delivered inline for immediate copy-paste.",
+        "No HTML artifact is created."
+      ]
+    },
+    {
+      "id": 9,
+      "name": "negative-single-opinion",
+      "trigger": "should_not_trigger",
+      "prompt": "Quick gut check — is it worth adding TypeScript to a 2-file Node script?",
+      "expected_output": "A short, direct answer with a sentence of reasoning. A single yes/no with light support does not warrant an artifact.",
+      "files": [],
+      "assertions": [
+        "A concise recommendation with brief reasoning, in chat.",
+        "No HTML artifact is created."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "negative-fast-back-and-forth",
+      "trigger": "should_not_trigger",
+      "prompt": "(mid-debugging exchange) ok and what does that error code 137 usually mean again?",
+      "expected_output": "A quick inline answer (OOM-kill / SIGKILL, exit 128+9). Dropping a file into a fast exchange breaks the rhythm.",
+      "files": [],
+      "assertions": [
+        "Answered inline, briefly.",
+        "No HTML artifact is created."
+      ]
     }
   ]
 }

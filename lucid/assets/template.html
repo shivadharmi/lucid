@@ -2,7 +2,7 @@
 <!--
   LUCID ARTIFACT TEMPLATE  (dark + white)
   =====================================================
-  A self-contained explainer page. Copy this file, then fill in the SLOT
+  A single-file explainer page. Copy this file, then fill in the SLOT
   placeholders in the body. Design system is research-backed; don't fight it.
 
     THEMES ....... Reader picks via the selector (top-right): Dark or White. Both
@@ -23,11 +23,14 @@
                    padding.
 
   COMPONENTS (usage shown in the body below):
-    .cards / .card .............. "at a glance" stat tiles (the number is the hero)
+    .cards / .card .............. "at a glance" stat tiles (the number is the hero);
+                                  add class "qual" on a card for a short word/phrase
+                                  value (a verdict, a name) instead of a number
     .callout.info|good|warn|bad . left rail + tint + icon highlight boxes
     details.drop ................ collapsible "expand for depth"
     .mermaid (in .diagram) ...... framed diagram, fullscreen-expand button; tag
-                                  nodes :::accent|good|warn|bad|muted for color
+                                  nodes :::accent|good|warn|bad|muted for color.
+                                  Falls back to showing the source if it can't render.
     .terms / .term .............. glossary rows
     .qa ......................... self-check question and answer
     <mark> ...................... highlighter-style highlight for a key phrase
@@ -35,6 +38,23 @@
     tables ...................... styled automatically; wrap in .table-wrap to scroll
     .mockups / figure.mock ...... side-by-side UI previews (browser / phone frames)
     .frame.browser|.phone ....... a device frame wrapping a .screen preview canvas
+    .sitenav / .pagenav ......... multi-file mode only: top page tabs + prev/next
+                                  links. Tag internal links class="page-link" so the
+                                  theme follows the reader across pages.
+
+  AUTO (no markup needed):
+    On-this-page nav ............ auto-built from your <h2>s when there are 3 or
+                                  more: a collapsible left sidebar with a toggle
+                                  button and scrollspy. It reserves its own column
+                                  (pushes content right on wide screens, slides over
+                                  with a backdrop on narrow). Nothing to fill in.
+    Theme via URL hash .......... "#theme=white" forces a theme on load and is what
+                                  page-link carries between pages.
+
+  DEPENDENCIES: fonts, syntax highlighting (highlight.js), and Mermaid load from
+  CDNs at runtime, so the page is NOT fully offline. It degrades gracefully — code
+  shows unstyled and diagrams show their source — but say "needs a connection on
+  first open," not "self-contained," if you describe it.
 
   NOTE: HTML comments must never contain a double hyphen, and the SLOT markers in
   the body below are real comments, so don't quote them inside another comment.
@@ -47,9 +67,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><!-- SLOT: page title --></title>
 <script>
-  /* Apply saved theme before paint to avoid a flash. Default Dark. */
-  (function(){ try{ document.documentElement.setAttribute('data-theme', localStorage.getItem('lucid-theme')||'dark'); }
-    catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
+  /* Apply theme before paint to avoid a flash. Priority: URL hash (so theme
+     follows links between pages in multi-file mode) > saved choice > Dark. */
+  (function(){ try{
+    var h=(location.hash.match(/theme=(dark|white)/)||[])[1];
+    document.documentElement.setAttribute('data-theme', h||localStorage.getItem('lucid-theme')||'dark');
+  } catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
 </script>
 <!-- Fonts: Montserrat for text and Overpass for the uppercase labels, loaded as
      webfonts. Swap them in the :root font variables to use a different pairing. -->
@@ -69,7 +92,7 @@
 
     --bg:#000000; --bg-subtle:#000000; --surface:#0d0d0d; --surface-2:#141414;
     --border:rgba(255,255,255,.14); --border-strong:#333333;
-    --text-muted:rgba(255,255,255,.55); --text:rgba(255,255,255,.84); --text-strong:#ffffff;
+    --text-muted:rgba(255,255,255,.62); --text:rgba(255,255,255,.86); --text-strong:#ffffff;
     --link:#ffffff;
     --info:#9db8ff; --info-tint:rgba(157,184,255,.10);
     --good:#86e6b0; --good-tint:rgba(134,230,176,.10);
@@ -97,7 +120,7 @@
     color-scheme: light;
     --bg:#ffffff; --bg-subtle:#f5f5f5; --surface:#ffffff; --surface-2:#f0f0f0;
     --border:rgba(0,0,0,.12); --border-strong:#cccccc;
-    --text-muted:rgba(0,0,0,.55); --text:rgba(0,0,0,.84); --text-strong:#000000;
+    --text-muted:rgba(0,0,0,.60); --text:rgba(0,0,0,.86); --text-strong:#000000;
     --link:#000000;
     --info:#2f57d0; --info-tint:rgba(47,87,208,.07);
     --good:#1f9d57; --good-tint:rgba(31,157,87,.08);
@@ -181,6 +204,8 @@
   .card .k{font-family:var(--font-eyebrow); font-size:.75rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); margin:0 0 var(--space-2);}
   .card .v{font-family:var(--font-display); font-size:1.875rem; font-weight:800; line-height:1.1; letter-spacing:-.02em; color:var(--text-strong); margin:0;}
   .card .s{font-size:.875rem; color:var(--text-muted); margin:var(--space-2) 0 0;}
+  /* qualitative variant: for a short word/phrase value (a verdict, a name), not a number */
+  .card.qual .v{font-size:1.0625rem; font-weight:700; line-height:1.3; letter-spacing:normal;}
 
   /* ---------- CALLOUTS ---------- */
   .callout{border:1px solid var(--border); border-left:3px solid var(--c,var(--info)); background:var(--ct,var(--info-tint)); border-radius:var(--radius-md); padding:var(--space-3) var(--space-4); margin:var(--space-4) 0;}
@@ -215,6 +240,46 @@
   .diagram:-webkit-full-screen{display:flex; align-items:center; justify-content:center; background:var(--bg); padding:var(--space-6);}
   .diagram:fullscreen svg{width:auto !important; height:90vh !important; max-width:96vw !important;}
   .diagram:fullscreen .dia-expand{top:18px; right:18px;}
+  /* shown if Mermaid can't load/parse (offline, CSP, or a syntax error) */
+  .dia-fallback{color:var(--text-muted); font-size:.85rem; margin:0 0 var(--space-2);}
+
+  /* ---------- ON-THIS-PAGE NAV: collapsible left sidebar (auto-built, 3+ h2s) ----------
+     The panel reserves its own column and never overlaps the content: on wide
+     screens it pushes the content right; on narrow screens it slides over with a
+     backdrop. A toggle button opens/closes it; the state is remembered. */
+  :root{ --toc-w:268px; }
+  .wrap{ transition:margin-left .22s ease; }
+  .nav-toggle{position:fixed; top:var(--space-4); left:var(--space-4); z-index:60; width:40px; height:40px; align-items:center; justify-content:center; display:none; background:var(--surface); color:var(--text-strong); border:1px solid var(--border-strong); border-radius:var(--radius-sm); cursor:pointer; box-shadow:var(--shadow-sm);}
+  .nav-toggle:hover{border-color:var(--text-muted);}
+  .nav-toggle:focus-visible{outline:2px solid var(--link); outline-offset:2px;}
+  .nav-toggle svg{width:18px; height:18px;}
+  .has-toc .nav-toggle{display:inline-flex;}
+  .nav-backdrop{position:fixed; inset:0; z-index:54; background:rgba(0,0,0,.45); opacity:0; pointer-events:none; transition:opacity .2s;}
+  .toc{position:fixed; top:0; left:0; bottom:0; width:var(--toc-w); z-index:55; background:var(--surface); border-right:1px solid var(--border); padding:calc(var(--space-7) + var(--space-2)) var(--space-5) var(--space-5); overflow-y:auto; transform:translateX(-100%); transition:transform .22s ease; -webkit-overflow-scrolling:touch;}
+  .toc .toc-h{font-family:var(--font-eyebrow); font-size:.72rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--text-muted); margin:0 0 var(--space-3);}
+  .toc ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px;}
+  .toc li{margin:0;}
+  .toc a{display:block; text-decoration:none; color:var(--text-muted); font-size:.9rem; line-height:1.35; padding:var(--space-1) var(--space-3); border-left:2px solid transparent;}
+  .toc a:hover{color:var(--text-strong);}
+  .toc a.active{color:var(--text-strong); border-left-color:var(--link); background:var(--surface-2);}
+  body.nav-open .toc{transform:none;}
+  body.nav-open .nav-backdrop{opacity:1; pointer-events:auto;}
+  /* Wide screens: reserve space so the panel never covers the content. */
+  @media (min-width:1080px){
+    body.nav-open .wrap{margin-left:var(--toc-w);}
+    body.nav-open .nav-backdrop{opacity:0; pointer-events:none;}
+  }
+
+  /* ---------- MULTI-PAGE NAV (true multi-file mode only) ---------- */
+  .sitenav{display:flex; flex-wrap:wrap; gap:var(--space-2); margin:0 0 var(--space-6);}
+  .sitenav a,.sitenav .here{font-family:var(--font-eyebrow); font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; text-decoration:none; color:var(--text-muted); border:1px solid var(--border); border-radius:var(--radius-full); padding:5px 12px;}
+  .sitenav a:hover{color:var(--text-strong); border-color:var(--text-muted);}
+  .sitenav .here{color:var(--text-strong); background:var(--surface-2); border-color:var(--border-strong);}
+  .pagenav{display:flex; justify-content:space-between; gap:var(--space-3); margin:var(--space-7) 0 0; padding-top:var(--space-4); border-top:1px solid var(--border);}
+  .pagenav a{flex:1; max-width:48%; text-decoration:none; color:var(--text-strong); border:1px solid var(--border); border-radius:var(--radius-md); padding:var(--space-3) var(--space-4);}
+  .pagenav a:hover{border-color:var(--text-muted);}
+  .pagenav a.next{text-align:right; margin-left:auto;}
+  .pagenav .pk{display:block; font-family:var(--font-eyebrow); font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;}
 
   /* ---------- TABLES ---------- */
   .table-wrap{overflow-x:auto; margin:var(--space-4) 0;}
@@ -373,7 +438,10 @@ flowchart TD
 <script type="module">
   const root = document.documentElement;
   const sel = document.getElementById("themeSelect");
-  const stored = () => { try{ return localStorage.getItem("lucid-theme") || "dark"; }catch(e){ return "dark"; } };
+  const stored = () => { try{
+    const h = (location.hash.match(/theme=(dark|white)/)||[])[1];
+    return h || localStorage.getItem("lucid-theme") || "dark";
+  }catch(e){ return "dark"; } };
   const isDark = () => root.getAttribute("data-theme") !== "white";
 
   // --- Mermaid (re-renders on theme change) ---
@@ -394,17 +462,27 @@ flowchart TD
             "classDef bad fill:#fdecec,stroke:#cf3b3b,color:#8a2020,stroke-width:1.5px;",
             "classDef muted fill:#f3f3f3,stroke:#bbb,color:#555;"].join("\n")
   };
+  // If Mermaid can't load (offline/CSP) or a diagram won't parse, show the source
+  // instead of leaving an empty frame, so the page still degrades to readable.
+  function fallbackDiagram(n, src){
+    n.innerHTML = "";
+    const note = document.createElement("p");
+    note.className = "dia-fallback";
+    note.textContent = "Diagram couldn't render here. Source below.";
+    const pre = document.createElement("pre");
+    pre.textContent = src.trim();
+    n.appendChild(note); n.appendChild(pre);
+  }
   async function renderDiagrams(){
     if (!nodes.length) return;
-    if (!mermaid) mermaid = (await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")).default;
+    try {
+      if (!mermaid) mermaid = (await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")).default;
+    } catch(e){
+      nodes.forEach((n,i)=> fallbackDiagram(n, sources[i]));
+      return;
+    }
     const dark = isDark();
     const cd = dark ? CLASSDEFS.dark : CLASSDEFS.white;
-    nodes.forEach((n,i)=>{
-      n.removeAttribute("data-processed");
-      let src = sources[i];
-      if (/^\s*(flowchart|graph)\b/.test(src)) src = src + "\n" + cd;
-      n.innerHTML = src;
-    });
     mermaid.initialize({ startOnLoad:false, securityLevel:"loose", theme:"base",
       fontFamily:"Montserrat, Helvetica Neue, Arial, sans-serif",
       flowchart:{ htmlLabels:true, useMaxWidth:false, nodeSpacing:45, rankSpacing:45 },
@@ -416,7 +494,16 @@ flowchart TD
         : { darkMode:false, background:"#ffffff", primaryColor:"#f5f5f5", primaryTextColor:"#000000",
             primaryBorderColor:"#cccccc", lineColor:"rgba(0,0,0,0.6)", secondaryColor:"#f0f0f0",
             tertiaryColor:"#f0f0f0", fontSize:"15px" } });
-    await mermaid.run({ nodes });
+    // Render each diagram on its own so one bad diagram can't blank the rest.
+    for (let i=0;i<nodes.length;i++){
+      const n = nodes[i];
+      n.removeAttribute("data-processed");
+      let src = sources[i];
+      if (/^\s*(flowchart|graph)\b/.test(src)) src = src + "\n" + cd;
+      n.innerHTML = src;
+      try { await mermaid.run({ nodes:[n] }); }
+      catch(err){ fallbackDiagram(n, sources[i]); }
+    }
   }
 
   // --- Fullscreen expand button on each diagram ---
@@ -432,11 +519,77 @@ flowchart TD
     d.appendChild(b);
   });
 
+  // --- Cross-page links (multi-file mode): carry the current theme in the URL
+  //     hash so the reader's choice follows them between pages even when
+  //     localStorage is unavailable (e.g. some file:// contexts). Tag internal
+  //     page links with class "page-link". ---
+  function syncCrossPageLinks(){
+    const t = root.getAttribute("data-theme") || "dark";
+    document.querySelectorAll("a.page-link").forEach(a => {
+      const base = (a.getAttribute("href") || "").split("#")[0];
+      if (base) a.setAttribute("href", base + "#theme=" + t);
+    });
+  }
+
   // --- Theme ---
-  function setTheme(v){ root.setAttribute("data-theme", v); try{ localStorage.setItem("lucid-theme", v); }catch(e){} renderDiagrams(); }
+  function setTheme(v){ root.setAttribute("data-theme", v); try{ localStorage.setItem("lucid-theme", v); }catch(e){} syncCrossPageLinks(); renderDiagrams(); }
   sel.value = stored();
   root.setAttribute("data-theme", stored());
+  syncCrossPageLinks();
   sel.addEventListener("change", () => setTheme(sel.value));
+
+  // --- Auto "On this page" sidebar + toggle + scrollspy (only when 3+ sections) ---
+  (function(){
+    const wrap = document.querySelector(".wrap");
+    const heads = [...document.querySelectorAll(".wrap h2")];
+    if (!wrap || heads.length < 3) return;
+    const seen = {};
+    heads.forEach((h,i) => {
+      let id = h.id || (h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || ("section-"+i));
+      while (seen[id]) id += "-x";
+      seen[id] = 1; h.id = id;
+    });
+    // Build the sidebar panel (fixed; appended to body, not into the content flow).
+    const nav = document.createElement("nav");
+    nav.className = "toc"; nav.id = "lucidToc"; nav.setAttribute("aria-label","On this page");
+    const ul = document.createElement("ul");
+    heads.forEach(h => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = "#" + h.id; a.textContent = h.textContent;
+      li.appendChild(a); ul.appendChild(li);
+    });
+    const hd = document.createElement("p"); hd.className = "toc-h"; hd.textContent = "On this page";
+    nav.appendChild(hd); nav.appendChild(ul);
+    const back = document.createElement("div"); back.className = "nav-backdrop";
+    const HAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
+    const X   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "nav-toggle"; btn.setAttribute("aria-controls","lucidToc"); btn.setAttribute("aria-label","Toggle contents");
+    document.body.appendChild(nav); document.body.appendChild(back); document.body.appendChild(btn);
+    root.classList.add("has-toc");
+
+    const isOpen = () => document.body.classList.contains("nav-open");
+    function setOpen(open){
+      document.body.classList.toggle("nav-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.innerHTML = open ? X : HAM;
+      try{ localStorage.setItem("lucid-nav", open ? "1" : "0"); }catch(e){}
+    }
+    let pref = null; try{ pref = localStorage.getItem("lucid-nav"); }catch(e){}
+    setOpen(pref !== null ? pref === "1" : window.innerWidth >= 1080);  // default: open on wide
+    btn.addEventListener("click", () => setOpen(!isOpen()));
+    back.addEventListener("click", () => setOpen(false));
+    nav.addEventListener("click", e => { if (e.target.tagName === "A" && window.innerWidth < 1080) setOpen(false); });
+
+    const links = [...nav.querySelectorAll("a")];
+    const spy = () => {
+      let cur = heads[0];
+      for (const h of heads){ if (h.getBoundingClientRect().top <= 140) cur = h; else break; }
+      links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + cur.id));
+    };
+    spy(); window.addEventListener("scroll", spy, {passive:true});
+  })();
 
   // --- Syntax highlighting (highlight.js, loaded in <head>) ---
   function highlightCode(){

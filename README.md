@@ -2,7 +2,7 @@
 
 **Turn walls of AI-generated text into a clean, navigable HTML page you can actually read — and learn from.**
 
-Lucid is a skill for Claude. When an answer would otherwise be a long, undifferentiated stream of prose, Lucid splits it into two surfaces: a tight summary in chat, and a polished, self-contained HTML artifact that carries the full depth and doubles as study material. The artifact ships with a premium dark/white theme, color-coded diagrams, syntax-highlighted code, and a built-in “make it stick” learning layer.
+Lucid is a skill for Claude. When an answer would otherwise be a long, undifferentiated stream of prose, Lucid splits it into two surfaces: a tight summary in chat, and a polished, single-file HTML artifact that carries the full depth and doubles as study material. The artifact ships with a premium dark/white theme, color-coded diagrams, syntax-highlighted code, an auto-built on-this-page nav, and a built-in “make it stick” learning layer.
 
 ---
 
@@ -15,15 +15,17 @@ The information in a long AI reply is often correct, but it arrives with no hier
 
 ## Features
 
-- **Dual output** — a concise chat summary alongside a full-depth, single-file HTML artifact (no build step, opens in any browser).
-- **Premium theme, Dark + White** — monochrome canvas, hairline strokes, opacity-based text, a reader-facing theme switcher (remembered per page).
+- **Dual output** — a concise chat summary alongside a full-depth, single-file HTML artifact (no build step, opens in any browser). It pulls fonts, code highlighting, and diagrams from CDNs, so it needs a connection on first open — and degrades gracefully without one (code shows unstyled, a diagram shows its source).
+- **Premium theme, Dark + White** — monochrome canvas, hairline strokes, opacity-based text, a reader-facing theme switcher (remembered per page, and carried across pages in multi-page mode).
+- **Auto on-this-page nav** — built from your headings with scrollspy whenever a page has three or more sections; floats as a side rail on wide screens. Nothing to maintain.
+- **Multi-page mode** — for genuinely big topics, split into several linked Lucid pages with top tabs and prev/next navigation; the reader's theme follows them across pages.
 - **Color-coded diagrams** — five theme-aware node classes (`accent`, `good`, `warn`, `bad`, `muted`) so a flow's structure reads at a glance, plus a **fullscreen-expand** button.
 - **Real syntax highlighting** — a custom, theme-aware token palette (no more flat-grey code).
 - **Highlighter marks** — `<mark>` renders as a highlighter swipe for the one phrase per section that matters.
 - **Styled tables** — clean, theme-aware comparison tables, with horizontal scroll for wide ones.
 - **UI mockups for design work** — browser and phone device frames you can place side by side to preview different UI views (states, breakpoints, or layout options), plus wireframe primitives to sketch a screen fast.
 - **A learning layer** — every artifact includes a mental model, a common-pitfall callout, and self-check questions, turning a summary into something that sticks.
-- **Components that just work** — stat cards, semantic callouts, collapsibles, a glossary, and self-check Q&A, all driven by CSS variables so both themes render correctly without per-artifact styling.
+- **Components that just work** — stat cards (numeric or a qualitative-verdict variant), semantic callouts, collapsibles, a glossary, and self-check Q&A, all driven by CSS variables so both themes render correctly without per-artifact styling.
 
 ## Examples
 
@@ -78,7 +80,7 @@ The skill is intentionally small and readable:
 lucid/
 ├── SKILL.md                      # when to trigger + the workflow
 ├── assets/
-│   └── template.html             # the self-contained artifact shell (theme, components, JS)
+│   └── template.html             # the single-file artifact shell (theme, components, JS)
 ├── references/
 │   └── content-patterns.md       # how to structure concept / code / plan / digest pages
 └── evals/

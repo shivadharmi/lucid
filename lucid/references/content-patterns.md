@@ -53,6 +53,56 @@ be able to get value at three depths — glance, scan, dig — and choose their 
 - **Learning layer:** make the *tradeoffs* explicit — why this approach over the
   obvious alternative. A pitfall box for the most likely failure mode.
 
+### Comparing options or making a decision
+
+- **Cards:** the recommendation (a `.qual` card — the option's name, not a
+  number), the number of options weighed, the single deciding factor.
+- **Spine:** lead with the verdict, then justify it. One section per option *or*
+  one section per dimension — whichever makes the tradeoff clearer.
+- **Table:** this is the archetype that most wants a comparison table — options as
+  rows, dimensions as columns, terse cells the reader can scan down a column.
+- **Diagram:** a decision flowchart ("if you need X, pick A; otherwise B") often
+  beats prose for "which should I use when."
+- **Learning layer:** make the tradeoff axis explicit — what you're trading *for*
+  what. A pitfall box for the wrong-reason people pick the popular option.
+
+### A tutorial or how-to (steps the reader will follow along)
+
+- **Cards:** number of steps, prerequisites, the end state ("what you'll have"),
+  rough time.
+- **Spine:** one numbered section per step, in execution order. Each step states
+  the goal, the action, then how to know it worked.
+- **Code:** show the exact command or snippet per step, short and runnable. Push
+  long config or output into a `<details class="drop">`.
+- **Callouts:** a `warn` callout for the step people most often get wrong; a
+  `good` callout for the "you're done when…" checkpoint.
+- **Learning layer:** the *why* behind the fiddly step, so the reader can adapt it
+  rather than copy it blindly.
+
+### Troubleshooting or debugging (symptom → cause → fix)
+
+- **Cards:** the symptom, the root cause once known (a `.qual` card), the fix in
+  one phrase, severity if relevant.
+- **Spine:** trace it the way you'd actually debug — symptom, what you ruled out,
+  the cause, the fix, how to confirm. Don't present the answer as if it were
+  obvious from the start; the reasoning path is the teaching.
+- **Diagram:** a flowchart of the diagnostic tree (`is X true? → check Y`) turns a
+  tangle of conditionals into something followable; color the failure node `bad`,
+  the resolution `good`.
+- **Learning layer:** name the class of bug so the reader recognizes it next time,
+  and a pitfall box for the misleading symptom that sends people down the wrong path.
+
+### Data, metrics, or analysis findings
+
+- **Cards:** this is where stat cards shine — the headline numbers, each with a
+  short `.s` sub for the comparison ("+12% vs last quarter").
+- **Spine:** lead with the finding, then the evidence. One section per question
+  the analysis answers, not per chart you happened to make.
+- **Table / diagram:** a table for the underlying numbers; reserve a diagram for an
+  actual relationship (a funnel, a flow), not to redraw a bar chart in boxes.
+- **Learning layer:** state the "so what" and the caveat — what the data does and
+  does *not* support. A pitfall box for the tempting-but-wrong reading.
+
 ### General digest of a long answer
 
 - **Cards:** the 3–5 things the reader must walk away with, full stop.
@@ -137,6 +187,30 @@ flowchart TD
 
 Don't color every node — colour carries meaning only when it's selective. A flow
 where everything is `accent` reads the same as no color at all.
+
+The five color classes only attach to `flowchart`/`graph` diagrams (that's where
+the template injects the `classDef`s). Sequence, state, and gantt diagrams render
+fine but ignore `:::good` etc. — don't reach for the classes there.
+
+**Mermaid gotchas (these are what break a diagram).** A single malformed node kills
+the whole render, so the page falls back to showing the raw source. Avoid that:
+
+- **Quote any label with punctuation.** Parentheses, brackets, colons, slashes,
+  commas, or quotes inside a node label break the parser. Wrap the label in double
+  quotes: `A["GET /user (cached)"]`, not `A[GET /user (cached)]`.
+- **No raw `<` or `>` in labels** — they're read as markup. Write "less than" or
+  use `&lt;`.
+- **A line break in a label** is `<br/>`, not a real newline.
+- **Node IDs are simple tokens** (letters, digits, underscores). Put the human text
+  in the label, not the ID: `userSvc["User service"]`.
+- **Keep edge labels short and quote them if they contain punctuation:**
+  `A -->|"yes, 200"| B`.
+- **Don't restate one sentence as a two-node diagram.** If it isn't showing real
+  structure, flow, or a branch, cut it.
+
+When in doubt, validate the diagram before shipping (the
+`validate_and_render_mermaid_diagram` tool is the quickest check) rather than
+hoping it parses in the reader's browser.
 
 ## Emphasis and code
 
@@ -230,6 +304,45 @@ Keep mockups schematic — they communicate layout, hierarchy, and state, not
 pixel-perfect visuals. Side-by-side frames are the point: show the *difference*
 between views (states, breakpoints, or design options), not one screen in
 isolation.
+
+## Splitting into linked pages (big topics only)
+
+Default to one page — the auto-built "On this page" nav and collapsible drops keep
+even a long single page navigable, and one file is simpler for the reader. Only
+split when the topic is genuinely large: roughly **four or more heavy `<h2>`
+sections that each carry their own sub-sections, diagram, or code block** — the
+point where a single page's TOC gets unwieldy and the reader would rather page
+through. When you're unsure, stay single-page.
+
+When you do split, each file is a complete Lucid page (its own hero, at-a-glance
+cards, learning layer for *its* slice). Wire them together with two pieces the
+template already styles:
+
+- **`.sitenav`** — a row of page tabs at the top of every page, current one marked
+  `.here`:
+
+```
+<nav class="sitenav" aria-label="Pages">
+  <span class="here">Overview</span>
+  <a class="page-link" href="extract-user-service-2-data-model.html">Data model</a>
+  <a class="page-link" href="extract-user-service-3-rollout.html">Rollout</a>
+</nav>
+```
+
+- **`.pagenav`** — prev/next at the bottom:
+
+```
+<nav class="pagenav">
+  <a class="page-link" href="extract-user-service-1-overview.html"><span class="pk">Previous</span>Overview</a>
+  <a class="page-link next" href="extract-user-service-3-rollout.html"><span class="pk">Next</span>Rollout</a>
+</nav>
+```
+
+Tag **every** internal link `class="page-link"` — that's what carries the reader's
+theme between pages (via a `#theme=` hash) so it doesn't reset on each click. Name
+the files as an ordered set (`topic-1-overview.html`, `-2-…`, …) and present the
+overview page; the reader navigates from there. Put the at-a-glance cards and a
+short "what's on the other pages" line on the overview so it works as an index.
 
 ## Length and restraint
 
