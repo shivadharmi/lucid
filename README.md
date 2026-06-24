@@ -35,13 +35,35 @@ See the [`examples/`](examples/) folder for three real artifacts produced by the
 
 ## Install
 
-**Option A — install the packaged skill**
+### Claude Code
 
-Download [`lucid.skill`](lucid.skill) and install it in a Claude product that supports skills: open **Settings → Capabilities → Skills** and add the `.skill` file.
+Clone the repo and copy the skill folder into your personal skills directory:
 
-**Option B — drop the folder into your skills directory**
+```bash
+git clone https://github.com/shivadharmi/lucid.git
+mkdir -p ~/.claude/skills
+cp -r lucid/lucid ~/.claude/skills/lucid
+```
 
-Copy the [`lucid/`](lucid/) folder into your Claude skills directory (e.g. `~/.claude/skills/lucid/`), so it sits as `~/.claude/skills/lucid/SKILL.md`.
+This puts `SKILL.md` at `~/.claude/skills/lucid/SKILL.md`. Run `/skills` in Claude Code to confirm it loaded — changes under `~/.claude/skills/` take effect in the current session, no restart needed. To scope it to a single project instead, copy into `<project>/.claude/skills/lucid/` and commit it with your repo.
+
+One-liner (no full clone):
+
+```bash
+mkdir -p ~/.claude/skills/lucid && \
+curl -sL https://github.com/shivadharmi/lucid/archive/refs/heads/main.tar.gz \
+  | tar xz --strip-components=2 -C ~/.claude/skills/lucid lucid-main/lucid
+```
+
+### Claude Desktop
+
+Skills run in the **desktop app** (not the browser) and require a paid plan (Pro, Max, Team, or Enterprise) with code execution enabled.
+
+1. Download the packaged skill: **[`lucid.skill`](https://github.com/shivadharmi/lucid/raw/main/lucid.skill)** (if the upload dialog only accepts `.zip`, rename it to `lucid.zip`).
+2. In Claude Desktop, open **Settings → Capabilities → Skills**, choose **Upload skill**, and select the file.
+3. Claude reads `SKILL.md`, shows a summary, and adds it to your list. Toggle it **on**.
+
+### Using it
 
 Once installed, Lucid triggers on its own whenever a reply would be long or multi-part — explaining a concept, walking through code, laying out a plan — or when you ask explicitly (“make this an artifact”, “this is too much text”, “turn your last answer into a page I can study”).
 
