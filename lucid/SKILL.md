@@ -47,6 +47,8 @@ have several moving parts. Concretely, that includes:
 - Walking through code, a function's logic, or what changed across files
 - Laying out an implementation plan, system design, or sequence of steps
 - Comparing options, weighing tradeoffs, or reasoning through a decision
+- Design and UI work — proposing screens, comparing layouts, or showing states,
+  where the mockup frames let you preview different UI views side by side
 - Any reply where you catch yourself about to write five-plus dense paragraphs
 
 The honest test is: *"Would the user have to re-read this to follow it?"* If yes,
@@ -112,8 +114,11 @@ components and both themes render correctly. Don't hardcode colors or fonts in
 your content; let the theme variables do the work. The available components are
 `.cards`/`.card` (stat tiles), `.callout` in `info`/`good`/`warn`/`bad`,
 `<details class="drop">` (collapsibles), `<div class="diagram">` wrapping a
-`.mermaid` block, `.terms`/`.term` (glossary), and `.qa` (self-check). Compose
-the page from these rather than inventing new styles.
+`.mermaid` block, `.terms`/`.term` (glossary), `.qa` (self-check), auto-styled
+`<table>`s, and — for design work — UI mockups (`.mockups` holding `.frame.browser`
+or `.frame.phone` device frames around a `.screen` preview canvas). Compose the
+page from these rather than inventing new styles; see `references/content-patterns.md`
+for tables and mockups.
 
 ### 3. Save and present it
 

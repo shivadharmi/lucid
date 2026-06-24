@@ -32,6 +32,9 @@
     .qa ......................... self-check question and answer
     <mark> ...................... highlighter-style highlight for a key phrase
     fenced code (```lang) ....... syntax-highlighted (set the language)
+    tables ...................... styled automatically; wrap in .table-wrap to scroll
+    .mockups / figure.mock ...... side-by-side UI previews (browser / phone frames)
+    .frame.browser|.phone ....... a device frame wrapping a .screen preview canvas
 
   NOTE: HTML comments must never contain a double hyphen, and the SLOT markers in
   the body below are real comments, so don't quote them inside another comment.
@@ -212,6 +215,51 @@
   .diagram:-webkit-full-screen{display:flex; align-items:center; justify-content:center; background:var(--bg); padding:var(--space-6);}
   .diagram:fullscreen svg{width:auto !important; height:90vh !important; max-width:96vw !important;}
   .diagram:fullscreen .dia-expand{top:18px; right:18px;}
+
+  /* ---------- TABLES ---------- */
+  .table-wrap{overflow-x:auto; margin:var(--space-4) 0;}
+  table{border-collapse:collapse; width:100%; font-size:.95rem; border:1px solid var(--border);}
+  th,td{text-align:left; padding:var(--space-3) var(--space-4); border-bottom:1px solid var(--border); vertical-align:top;}
+  thead th{font-family:var(--font-eyebrow); font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); background:var(--surface-2); white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:nth-child(even) td{background:var(--bg-subtle);}
+  td strong{color:var(--text-strong);}
+  table.plain tbody tr:nth-child(even) td{background:transparent;}
+
+  /* ---------- UI MOCKUPS (design previews) ---------- */
+  .mockups{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:var(--space-5); margin:var(--space-5) 0; align-items:start;}
+  figure.mock{margin:0; display:flex; flex-direction:column; gap:var(--space-2);}
+  figure.mock figcaption{font-family:var(--font-eyebrow); font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); text-align:center;}
+
+  .frame{border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; background:var(--surface); box-shadow:var(--shadow-pop);}
+  .frame.browser>.bar{display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--surface-2); border-bottom:1px solid var(--border);}
+  .frame.browser>.bar .dot{width:10px; height:10px; border-radius:50%; background:var(--border-strong); flex:none;}
+  .frame.browser>.bar .url{flex:1; min-width:0; font-family:var(--font-mono); font-size:.72rem; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-full); padding:3px 10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .frame.phone{max-width:300px; margin:0 auto; border-radius:30px; padding:10px; background:#0a0a0a; border:1px solid #2a2a2a;}
+  .frame.phone>.screen{border-radius:22px; min-height:380px;}
+  .frame.phone .notch{height:20px; display:flex; justify-content:center;}
+  .frame.phone .notch::before{content:""; width:90px; height:16px; background:#0a0a0a; border-radius:0 0 12px 12px;}
+
+  /* the preview canvas: light by default (most UIs); add class "dark" for dark UI */
+  .screen{position:relative; background:var(--s-bg); color:var(--s-ink); min-height:180px; overflow:hidden; font-size:14px; line-height:1.45;
+    --s-bg:#ffffff; --s-ink:#1a1d21; --s-muted:#6b7280; --s-line:#e6e8eb; --s-soft:#f3f4f6; --s-accent:#2f6df6;}
+  .screen.dark{--s-bg:#16181d; --s-ink:#f4f5f7; --s-muted:#9aa0aa; --s-line:#2a2d34; --s-soft:#22252b; --s-accent:#5b8cff;}
+
+  /* wireframe primitives — use inside a .screen to sketch a UI fast */
+  .ui-bar{display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--s-line); background:var(--s-bg);}
+  .ui-pad{padding:14px;}
+  .ui-row{display:flex; gap:10px; align-items:center;}
+  .ui-col{display:flex; flex-direction:column; gap:10px;}
+  .ui-title{font-weight:700; color:var(--s-ink); font-size:.95rem;}
+  .ui-muted{color:var(--s-muted); font-size:.8rem;}
+  .ui-block{background:var(--s-soft); border-radius:6px; height:12px;}
+  .ui-card{border:1px solid var(--s-line); border-radius:10px; padding:12px; background:var(--s-bg);}
+  .ui-input{display:block; width:100%; border:1px solid var(--s-line); border-radius:8px; padding:8px 10px; color:var(--s-muted); background:var(--s-bg); font-size:.8rem;}
+  .ui-btn{display:inline-block; background:var(--s-accent); color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; font-size:.8rem; text-align:center; cursor:default;}
+  .ui-btn.ghost{background:transparent; border:1px solid var(--s-line); color:var(--s-ink);}
+  .ui-chip{display:inline-block; background:var(--s-soft); color:var(--s-muted); border-radius:var(--radius-full); padding:3px 10px; font-size:.72rem;}
+  .ui-avatar{width:32px; height:32px; border-radius:50%; background:var(--s-soft); flex:none;}
+  .ui-divider{height:1px; background:var(--s-line); margin:4px 0;}
 
   /* ---------- GLOSSARY ---------- */
   .terms{border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; margin:var(--space-4) 0;}

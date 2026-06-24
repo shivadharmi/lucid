@@ -20,18 +20,21 @@ The information in a long AI reply is often correct, but it arrives with no hier
 - **Color-coded diagrams** — five theme-aware node classes (`accent`, `good`, `warn`, `bad`, `muted`) so a flow's structure reads at a glance, plus a **fullscreen-expand** button.
 - **Real syntax highlighting** — a custom, theme-aware token palette (no more flat-grey code).
 - **Highlighter marks** — `<mark>` renders as a highlighter swipe for the one phrase per section that matters.
+- **Styled tables** — clean, theme-aware comparison tables, with horizontal scroll for wide ones.
+- **UI mockups for design work** — browser and phone device frames you can place side by side to preview different UI views (states, breakpoints, or layout options), plus wireframe primitives to sketch a screen fast.
 - **A learning layer** — every artifact includes a mental model, a common-pitfall callout, and self-check questions, turning a summary into something that sticks.
 - **Components that just work** — stat cards, semantic callouts, collapsibles, a glossary, and self-check Q&A, all driven by CSS variables so both themes render correctly without per-artifact styling.
 
 ## Examples
 
-See the [`examples/`](examples/) folder for three real artifacts produced by the skill (open them in a browser and try the theme switcher, top-right):
+See the [`examples/`](examples/) folder for real artifacts produced by the skill (open them in a browser and try the theme switcher, top-right):
 
 | Example | What it shows |
 | --- | --- |
 | [`concept-oauth-pkce.html`](examples/concept-oauth-pkce.html) | A concept explanation with a sequence diagram and worked example |
 | [`code-walkthrough-auth-middleware.html`](examples/code-walkthrough-auth-middleware.html) | A code walkthrough with syntax-highlighted snippets and a flow diagram |
 | [`plan-extract-user-service.html`](examples/plan-extract-user-service.html) | A phased plan with color-coded steps |
+| [`design-dashboard-nav-review.html`](examples/design-dashboard-nav-review.html) | A design review with side-by-side UI mockups (browser + phone) and a tradeoff table |
 
 ## Install
 

@@ -151,6 +151,86 @@ block (` ```js `, ` ```python `, ` ```sql `) — that's what lets keywords, stri
 and comments take on color instead of flat grey. Keep snippets short and
 load-bearing; push long listings into a `<details class="drop">`.
 
+## Tables
+
+Plain Markdown or HTML tables are styled automatically — an uppercase header row,
+hairline separators, subtle zebra striping, themed for both Dark and White. Use a
+table for a genuine comparison (options, tradeoffs, before/after, specs), not as a
+layout hack. If it's wide, wrap it so it scrolls instead of breaking the page:
+
+```
+<div class="table-wrap">
+<table> ... </table>
+</div>
+```
+
+Add `class="plain"` to drop the zebra striping. Keep cells terse — a table earns
+its place when the reader can scan a column and compare.
+
+## UI mockups (design work)
+
+When the topic is design — a screen, a flow, a component, a before/after, or
+comparing layout options — don't describe the UI in prose; *show* it. The template
+has lightweight device frames you can place side by side to preview different
+views. Reach for these on any design-related task.
+
+Building blocks:
+
+- `<div class="mockups">` — a responsive grid; drop several `<figure class="mock">`
+  inside to compare views, each with a `<figcaption>` label.
+- `<div class="frame browser">` — a browser window (traffic-light dots + URL bar).
+- `<div class="frame phone">` — a phone bezel; start its screen with `<div class="notch"></div>`.
+- `<div class="screen">` — the preview canvas inside a frame. Light by default; add
+  `class="screen dark"` for a dark-mode UI.
+- Wireframe primitives to sketch fast: `.ui-bar`, `.ui-pad`, `.ui-row`, `.ui-col`,
+  `.ui-title`, `.ui-muted`, `.ui-block` (skeleton bar — set width inline),
+  `.ui-card`, `.ui-input`, `.ui-btn` (+`.ghost`), `.ui-chip`, `.ui-avatar`,
+  `.ui-divider`.
+
+Example — two browser views side by side (default vs. empty state):
+
+```
+<div class="mockups">
+  <figure class="mock">
+    <div class="frame browser">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">app.example.com/dashboard</span></div>
+      <div class="screen">
+        <div class="ui-bar"><span class="ui-avatar"></span><strong class="ui-title">Dashboard</strong><span style="flex:1"></span><span class="ui-btn">New</span></div>
+        <div class="ui-pad ui-col">
+          <div class="ui-card ui-col"><span class="ui-title">Revenue</span><span class="ui-muted">$48,210 this month</span><div class="ui-block" style="width:80%"></div></div>
+          <div class="ui-row"><span class="ui-chip">All</span><span class="ui-chip">Open</span><span class="ui-chip">Closed</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption>Default</figcaption>
+  </figure>
+
+  <figure class="mock">
+    <div class="frame browser">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">app.example.com/dashboard</span></div>
+      <div class="screen">
+        <div class="ui-bar"><span class="ui-avatar"></span><strong class="ui-title">Dashboard</strong></div>
+        <div class="ui-pad ui-col" style="align-items:center; text-align:center; padding-top:40px;">
+          <div class="ui-block" style="width:48px; height:48px; border-radius:50%"></div>
+          <span class="ui-title">No data yet</span>
+          <span class="ui-muted">Connect a source to get started.</span>
+          <span class="ui-btn">Connect</span>
+        </div>
+      </div>
+    </div>
+    <figcaption>Empty state</figcaption>
+  </figure>
+</div>
+```
+
+A phone view works the same way:
+`<div class="frame phone"><div class="notch"></div><div class="screen"> ... </div></div>`.
+
+Keep mockups schematic — they communicate layout, hierarchy, and state, not
+pixel-perfect visuals. Side-by-side frames are the point: show the *difference*
+between views (states, breakpoints, or design options), not one screen in
+isolation.
+
 ## Length and restraint
 
 The artifact should be *complete* but not padded. It's fine — good, even — for it
