@@ -1,0 +1,29 @@
+{
+  "skill_name": "lucid",
+  "evals": [
+    {
+      "id": 0,
+      "name": "concept-explanation",
+      "prompt": "Explain how the OAuth 2.0 authorization code flow with PKCE works, and why PKCE matters for mobile and single-page apps. I keep getting lost when I read about it.",
+      "expected_output": "A concise chat reply (TL;DR + a few takeaways + pointer) plus a self-contained HTML artifact that explains the flow with at-a-glance cards, a sequence/flow diagram, collapsible depth, and a learning section (mental model, pitfalls, self-check).",
+      "files": [],
+      "assertions": []
+    },
+    {
+      "id": 1,
+      "name": "code-walkthrough",
+      "prompt": "I just rewrote my Express app's auth middleware: it now verifies the JWT, checks a Redis denylist for revoked tokens, and attaches the user to req.user, with proper async error handling instead of the old callback version. Walk me through how this should be structured and what each part is doing.",
+      "expected_output": "Short chat reply plus an HTML artifact structured as a code walkthrough: cards for files/units touched, sections in execution order with short load-bearing snippets, a flow or sequence diagram, and a learning layer naming the patterns and pitfalls.",
+      "files": [],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "name": "migration-plan",
+      "prompt": "Lay out a plan to extract the user/accounts service out of our Django monolith into its own standalone service. We have about 40k daily active users and the user table is referenced all over the codebase. I need to actually be able to follow the plan, not drown in a wall of text.",
+      "expected_output": "Short chat reply plus an HTML artifact structured as a phased plan: cards for phases/risk/effort, one section per phase, a flowchart of the sequence, tradeoff discussion, and a pitfall/learning layer.",
+      "files": [],
+      "assertions": []
+    }
+  ]
+}

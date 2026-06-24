@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<!--
+  LUCID ARTIFACT TEMPLATE  (dark + white)
+  =====================================================
+  A self-contained explainer page. Copy this file, then fill in the SLOT
+  placeholders in the body. Design system is research-backed; don't fight it.
+
+    THEMES ....... Reader picks via the selector (top-right): Dark or White. Both
+                   are a premium monochrome look: black or white canvas, hairline
+                   strokes, opacity-based text. The choice is saved in localStorage
+                   and re-themes the diagrams. Default is Dark.
+    FONTS ........ Montserrat for text and Overpass for the uppercase letter-spaced
+                   labels; monospace only inside code. Loaded as webfonts. One
+                   sans family, no serif.
+    COLOR ........ Monochrome. Black/white canvas, white (or black) text at
+                   descending opacities, hairline strokes. Color is reserved for
+                   LINKS (underlined) and the semantic CALLOUTS only.
+    TYPE ......... 18px body, 1.65 line-height, ~92ch measure, 1.25 modular heading
+                   scale, tight heading leading.
+    SPACING ...... 4px scale via the space tokens in :root. Use tokens, never
+                   freehand numbers.
+    RADIUS ....... Semantic radius tokens in :root. Inner radius = outer minus
+                   padding.
+
+  COMPONENTS (usage shown in the body below):
+    .cards / .card .............. "at a glance" stat tiles (the number is the hero)
+    .callout.info|good|warn|bad . left rail + tint + icon highlight boxes
+    details.drop ................ collapsible "expand for depth"
+    .mermaid (in .diagram) ...... framed diagram, fullscreen-expand button; tag
+                                  nodes :::accent|good|warn|bad|muted for color
+    .terms / .term .............. glossary rows
+    .qa ......................... self-check question and answer
+    <mark> ...................... highlighter-style highlight for a key phrase
+    fenced code (```lang) ....... syntax-highlighted (set the language)
+
+  NOTE: HTML comments must never contain a double hyphen, and the SLOT markers in
+  the body below are real comments, so don't quote them inside another comment.
+  If the page has NO diagram, delete the .diagram block and the module script at
+  the bottom; nothing else depends on it.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!-- SLOT: page title --></title>
+<script>
+  /* Apply saved theme before paint to avoid a flash. Default Dark. */
+  (function(){ try{ document.documentElement.setAttribute('data-theme', localStorage.getItem('lucid-theme')||'dark'); }
+    catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
+</script>
+<!-- Fonts: Montserrat for text and Overpass for the uppercase labels, loaded as
+     webfonts. Swap them in the :root font variables to use a different pairing. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Overpass:wght@600;700&display=swap">
+<!-- Syntax highlighting (highlight.js). Token colors are themed in the CSS below. -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* ---------- TOKENS (defaults = Dark) ---------- */
+  :root{
+    color-scheme: dark;
+
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-5:24px; --space-6:32px; --space-7:48px; --space-8:64px;
+    --radius-xs:4px; --radius-sm:6px; --radius-md:8px; --radius-lg:12px; --radius-xl:16px; --radius-full:9999px;
+
+    --bg:#000000; --bg-subtle:#000000; --surface:#0d0d0d; --surface-2:#141414;
+    --border:rgba(255,255,255,.14); --border-strong:#333333;
+    --text-muted:rgba(255,255,255,.55); --text:rgba(255,255,255,.84); --text-strong:#ffffff;
+    --link:#ffffff;
+    --info:#9db8ff; --info-tint:rgba(157,184,255,.10);
+    --good:#86e6b0; --good-tint:rgba(134,230,176,.10);
+    --warn:#e9c46a; --warn-tint:rgba(233,196,106,.10);
+    --bad:#f29191;  --bad-tint:rgba(242,145,145,.10);
+    --shadow-sm:none;
+    --shadow-pop:0 0 0 1px rgba(255,255,255,.08),0 24px 48px rgba(0,0,0,.7);
+
+    /* highlighter mark */
+    --mark:rgba(233,196,106,.30); --mark-ink:#ffffff;
+    /* syntax highlighting tokens */
+    --code-bg:#0d0d0d;
+    --hl-keyword:#c3a6ff; --hl-string:#86e6b0; --hl-comment:rgba(255,255,255,.42);
+    --hl-number:#e9c46a; --hl-func:#9db8ff; --hl-attr:#9db8ff; --hl-type:#e9c46a;
+
+    --measure:92ch;
+    --font-body:"Montserrat","Helvetica Neue",Arial,sans-serif;
+    --font-display:var(--font-body);
+    --font-eyebrow:"Overpass","Montserrat",sans-serif;
+    --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+
+  /* ---------- White ---------- */
+  :root[data-theme="white"]{
+    color-scheme: light;
+    --bg:#ffffff; --bg-subtle:#f5f5f5; --surface:#ffffff; --surface-2:#f0f0f0;
+    --border:rgba(0,0,0,.12); --border-strong:#cccccc;
+    --text-muted:rgba(0,0,0,.55); --text:rgba(0,0,0,.84); --text-strong:#000000;
+    --link:#000000;
+    --info:#2f57d0; --info-tint:rgba(47,87,208,.07);
+    --good:#1f9d57; --good-tint:rgba(31,157,87,.08);
+    --warn:#b87514; --warn-tint:rgba(184,117,20,.08);
+    --bad:#cf3b3b;  --bad-tint:rgba(207,59,59,.07);
+    --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+    --shadow-pop:0 1px 0 rgba(0,0,0,.05),0 20px 40px rgba(0,0,0,.12);
+
+    --mark:#fff3bf; --mark-ink:#000000;
+    --code-bg:#f7f7f8;
+    --hl-keyword:#7b2fd0; --hl-string:#1f7a44; --hl-comment:rgba(0,0,0,.45);
+    --hl-number:#b06a12; --hl-func:#2f57d0; --hl-attr:#2f57d0; --hl-type:#b06a12;
+  }
+
+  /* ---------- BASE ---------- */
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--font-body); font-size:1.125rem; line-height:1.65;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:var(--measure); margin:0 auto; padding:var(--space-8) var(--space-5);}
+  @media (max-width:640px){ .wrap{padding:var(--space-6) var(--space-4);} }
+
+  /* headings: one sans (Montserrat) across all levels for a consistent look */
+  h1,h2,h3,h4{font-family:var(--font-display); color:var(--text-strong);}
+  h1{font-size:2.75rem; line-height:1.08; font-weight:800; letter-spacing:-.025em; margin:0 0 var(--space-4);}
+  h2{font-size:2rem;   line-height:1.15; font-weight:700; letter-spacing:-.02em; margin:var(--space-7) 0 var(--space-3);}
+  h3{font-size:1.5rem; line-height:1.2;  font-weight:700; letter-spacing:-.01em; margin:var(--space-6) 0 var(--space-2);}
+  h4{font-size:1.25rem;line-height:1.3;  font-weight:600; margin:var(--space-5) 0 var(--space-2);}
+  p{margin:0 0 var(--space-4);}
+  ul,ol{margin:0 0 var(--space-4); padding-left:1.4em;}
+  li{margin:.25em 0;}
+  a{color:var(--link); text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px;}
+  strong{color:var(--text-strong); font-weight:700;}
+  small,.small{font-size:.875rem;}
+  hr{border:none; border-top:1px solid var(--border); margin:var(--space-6) 0;}
+
+  code,kbd{font-family:var(--font-mono);}
+  :not(pre)>code{font-size:.875em; background:var(--surface-2); color:var(--text-strong); padding:.12em .4em; border-radius:var(--radius-xs); border:1px solid var(--border);}
+  pre{font-family:var(--font-mono); font-size:.875rem; line-height:1.55; background:var(--code-bg); color:var(--text); border:1px solid var(--border); border-radius:var(--radius-md); padding:var(--space-4) var(--space-5); overflow-x:auto; margin:0 0 var(--space-4);}
+  pre code{background:none; border:none; padding:0; font-size:inherit; color:inherit;}
+
+  /* highlighter mark */
+  mark{background:var(--mark); color:var(--mark-ink); padding:.05em .3em; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone;}
+
+  /* syntax highlighting tokens (highlight.js) */
+  .hljs{color:var(--text); background:transparent;}
+  .hljs-comment,.hljs-quote{color:var(--hl-comment); font-style:italic;}
+  .hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-built_in,.hljs-name,.hljs-tag,.hljs-doctag{color:var(--hl-keyword);}
+  .hljs-string,.hljs-regexp,.hljs-symbol,.hljs-template-tag,.hljs-addition,.hljs-meta-string{color:var(--hl-string);}
+  .hljs-number,.hljs-bullet{color:var(--hl-number);}
+  .hljs-title,.hljs-title.function_,.hljs-section{color:var(--hl-func);}
+  .hljs-attr,.hljs-attribute,.hljs-property,.hljs-variable,.hljs-template-variable,.hljs-selector-attr,.hljs-selector-class,.hljs-selector-id{color:var(--hl-attr);}
+  .hljs-type,.hljs-class .hljs-title,.hljs-params,.hljs-meta{color:var(--hl-type);}
+  .hljs-emphasis{font-style:italic;} .hljs-strong{font-weight:700;}
+  .hljs-deletion{color:var(--bad);}
+
+  /* ---------- HERO + THEME SWITCHER ---------- */
+  .eyebrow{font-family:var(--font-eyebrow); font-size:.8125rem; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:var(--text-strong); margin:0 0 var(--space-3);}
+  .lede{font-size:1.25rem; line-height:1.5; color:var(--text-muted); margin:0;}
+  header.hero{margin-bottom:var(--space-6);}
+
+  .theme-switch{position:fixed; top:var(--space-4); right:var(--space-4); z-index:50;}
+  .theme-switch select{
+    appearance:none; -webkit-appearance:none;
+    font-family:var(--font-eyebrow); font-size:.75rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--text); background:var(--surface);
+    border:1px solid var(--border-strong); border-radius:var(--radius-full);
+    padding:8px 30px 8px 14px; cursor:pointer; box-shadow:var(--shadow-sm);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 11px center;
+  }
+  .theme-switch select:hover{border-color:var(--text-muted);}
+  .theme-switch select:focus-visible{outline:2px solid var(--link); outline-offset:2px;}
+
+  /* ---------- STAT CARDS ---------- */
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:var(--space-4); margin:var(--space-5) 0 var(--space-3);}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:var(--space-5);}
+  .card .k{font-family:var(--font-eyebrow); font-size:.75rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); margin:0 0 var(--space-2);}
+  .card .v{font-family:var(--font-display); font-size:1.875rem; font-weight:800; line-height:1.1; letter-spacing:-.02em; color:var(--text-strong); margin:0;}
+  .card .s{font-size:.875rem; color:var(--text-muted); margin:var(--space-2) 0 0;}
+
+  /* ---------- CALLOUTS ---------- */
+  .callout{border:1px solid var(--border); border-left:3px solid var(--c,var(--info)); background:var(--ct,var(--info-tint)); border-radius:var(--radius-md); padding:var(--space-3) var(--space-4); margin:var(--space-4) 0;}
+  .callout>:last-child{margin-bottom:0;}
+  .callout .lbl{display:flex; align-items:center; gap:var(--space-2); font-weight:700; font-size:.875rem; letter-spacing:.01em; color:var(--c,var(--info)); margin-bottom:var(--space-2);}
+  .callout .lbl svg{width:16px; height:16px; flex:none;}
+  .callout.info{--c:var(--info); --ct:var(--info-tint);}
+  .callout.good{--c:var(--good); --ct:var(--good-tint);}
+  .callout.warn{--c:var(--warn); --ct:var(--warn-tint);}
+  .callout.bad{--c:var(--bad);  --ct:var(--bad-tint);}
+
+  /* ---------- DETAILS (drop) ---------- */
+  details.drop{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:0 var(--space-4); margin:var(--space-3) 0;}
+  details.drop>summary{cursor:pointer; font-weight:700; padding:var(--space-3) 0; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:var(--space-3);}
+  details.drop>summary::-webkit-details-marker{display:none;}
+  details.drop>summary::after{content:""; width:8px; height:8px; flex:none; border-right:2px solid var(--text-muted); border-bottom:2px solid var(--text-muted); transform:rotate(45deg); transition:transform .2s;}
+  details.drop[open]>summary::after{transform:rotate(-135deg);}
+  details.drop[open]>summary{border-bottom:1px solid var(--border);}
+  details.drop>*:not(summary){margin-top:var(--space-3);}
+  details.drop>*:last-child{margin-bottom:var(--space-4);}
+
+  /* ---------- DIAGRAM (with fullscreen-expand) ---------- */
+  .diagram{position:relative; background:var(--bg-subtle); border:1px solid var(--border); border-radius:var(--radius-lg); padding:var(--space-4); margin:var(--space-5) 0; overflow-x:auto;}
+  .diagram .mermaid{margin:0; width:100%; text-align:center;}
+  /* Natural size (driven by the Mermaid fontSize below), centered, only shrinking
+     if it would overflow the column. The expand button gives a full-screen view. */
+  .diagram svg{max-width:100% !important; height:auto !important; display:inline-block; margin:0 auto;}
+  .dia-expand{position:absolute; top:10px; right:10px; z-index:3; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; background:var(--surface); color:var(--text-muted); border:1px solid var(--border-strong); border-radius:var(--radius-sm); cursor:pointer; box-shadow:var(--shadow-sm);}
+  .dia-expand:hover{color:var(--text-strong); border-color:var(--text-muted);}
+  .dia-expand svg{width:16px; height:16px;}
+  .diagram:fullscreen{display:flex; align-items:center; justify-content:center; background:var(--bg); padding:var(--space-6); border:none; border-radius:0;}
+  .diagram:-webkit-full-screen{display:flex; align-items:center; justify-content:center; background:var(--bg); padding:var(--space-6);}
+  .diagram:fullscreen svg{width:auto !important; height:90vh !important; max-width:96vw !important;}
+  .diagram:fullscreen .dia-expand{top:18px; right:18px;}
+
+  /* ---------- GLOSSARY ---------- */
+  .terms{border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; margin:var(--space-4) 0;}
+  .term{display:grid; grid-template-columns:minmax(110px,180px) 1fr; gap:var(--space-4); padding:var(--space-3) var(--space-4); background:var(--surface); border-top:1px solid var(--border);}
+  .term:first-child{border-top:none;}
+  .term .t{font-weight:700; color:var(--text-strong);}
+  .term .d{color:var(--text-muted); font-size:.9375rem;}
+  @media (max-width:520px){ .term{grid-template-columns:1fr; gap:var(--space-1);} }
+
+  /* ---------- SELF-CHECK ---------- */
+  .qa{margin:var(--space-2) 0;}
+  .qa summary{cursor:pointer; font-weight:700; padding:var(--space-3) var(--space-4); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-md); list-style:none;}
+  .qa summary::-webkit-details-marker{display:none;}
+  .qa[open] summary{border-radius:var(--radius-md) var(--radius-md) 0 0;}
+  .qa .a{border:1px solid var(--border); border-top:none; border-radius:0 0 var(--radius-md) var(--radius-md); padding:var(--space-3) var(--space-4); background:var(--surface);}
+  .qa .a>:last-child{margin-bottom:0;}
+
+  footer{margin-top:var(--space-7); padding-top:var(--space-4); border-top:1px solid var(--border); color:var(--text-muted); font-size:.875rem;}
+</style>
+</head>
+<body>
+
+<div class="theme-switch">
+  <select id="themeSelect" aria-label="Theme">
+    <option value="dark">Dark</option>
+    <option value="white">White</option>
+  </select>
+</div>
+
+<div class="wrap">
+
+  <header class="hero">
+    <p class="eyebrow">Code walkthrough</p>
+    <h1>Your Express auth middleware, structured</h1>
+    <p class="lede">One async function, four checks in a deliberate order: extract the token, verify the JWT, screen it against a Redis denylist, then attach the user to <code>req.user</code> — with a single error path replacing the old callback nesting.</p>
+  </header>
+
+  <!-- AT A GLANCE -->
+  <section class="cards">
+    <div class="card"><p class="k">Shape</p><p class="v">1 async fn</p><p class="s">Linear, top-to-bottom</p></div>
+    <div class="card"><p class="k">Checks, in order</p><p class="v">4</p><p class="s">Extract → verify → denylist → load</p></div>
+    <div class="card"><p class="k">Error path</p><p class="v">1</p><p class="s">try/catch → <code>next(err)</code></p></div>
+    <div class="card"><p class="k">New capability</p><p class="v">Revocation</p><p class="s">Redis denylist beats expiry</p></div>
+  </section>
+
+  <!-- ==================== SPINE ==================== -->
+
+  <h2>Why this is shaped the way it is</h2>
+  <p>Auth middleware is a <strong>gate</strong>: it runs before your route handler and decides whether the request is allowed to proceed. The job is to answer one question — "who is making this request, and are they still allowed to?" — and either attach that identity or reject. The four steps below are ordered so the <mark>cheapest, most decisive rejections happen first</mark>, and nothing expensive (a DB read) runs until the token has earned it.</p>
+
+  <div class="callout info">
+    <div class="lbl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M11 12h1v4h1"></path></svg>
+      Key idea
+    </div>
+    <p>The order is a security decision, not a style choice. <strong>Verify the signature before you trust any claim in the token</strong>, and <strong>check the denylist before you query the database</strong> — both put a fast, free rejection ahead of work that costs you.</p>
+  </div>
+
+  <h2>Step 1 — Extract the token</h2>
+  <p>Pull the bearer token out of the <code>Authorization</code> header. If it's missing or malformed, you reject immediately — there's nothing to verify. This is a <strong>guard clause</strong>: bail early on the trivial failure so the rest of the function can assume a token exists.</p>
+
+<pre><code class="language-js">function extractToken(req) {
+  const header = req.headers.authorization || "";
+  const [scheme, token] = header.split(" ");
+  if (scheme !== "Bearer" || !token) return null;
+  return token;
+}</code></pre>
+
+  <h2>Step 2 — Verify the JWT</h2>
+  <p>Hand the token to <code>jwt.verify</code> with your secret (or public key). This checks the signature <em>and</em> the <code>exp</code> claim in one call. If either fails it throws, and your try/catch turns that into a clean 401. A valid result means the token is authentic and unexpired — but <mark>it says nothing about whether the token has been revoked</mark>.</p>
+
+  <h2>Step 3 — Check the Redis denylist</h2>
+  <p>This is the part the rewrite added, and it's the reason the whole thing is now async. JWTs are stateless: once issued, they're valid until they expire, and you can't "log someone out" of a token you've already handed out. The denylist fixes that — on logout or a forced revocation, you write the token's <code>jti</code> (its unique ID) into Redis with a TTL matching the token's remaining life. Here you look it up; a hit means <strong>reject even though the signature was perfectly valid</strong>.</p>
+
+  <div class="callout good">
+    <div class="lbl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
+      Why Redis, why a TTL
+    </div>
+    <p>Redis lookups are sub-millisecond, so the denylist check is nearly free on the happy path. Giving each entry a TTL equal to the token's remaining lifetime means revoked tokens <strong>auto-evict</strong> exactly when they'd have expired anyway — the denylist never grows unbounded and you never store more than you need.</p>
+  </div>
+
+  <h2>Step 4 — Load and attach the user</h2>
+  <p>Now that the token is authentic, unexpired, and not revoked, load the user it points to (from your DB or a cache) and attach a <strong>lean, normalized object</strong> to <code>req.user</code>. Downstream handlers read identity from there — they should never re-parse the JWT. Then call <code>next()</code> with no argument to pass control to the route.</p>
+
+  <div class="callout warn">
+    <div class="lbl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+      Attach identity, not the token
+    </div>
+    <p>Put <code>{ id, email, roles }</code> on <code>req.user</code>, not the decoded JWT payload verbatim. A normalized shape decouples your handlers from your token format — change the claims later and nothing downstream breaks.</p>
+  </div>
+
+  <h2>The middleware, end to end</h2>
+  <p>Here's the whole thing. Notice it reads <strong>straight down</strong> — the old callback version nested each step inside the previous one's callback; <code>async/await</code> flattens that into a list, and the single <code>try/catch</code> funnels <em>every</em> failure to one place.</p>
+
+<pre><code class="language-js">async function authenticate(req, res, next) {
+  try {
+    // 1. Extract
+    const token = extractToken(req);
+    if (!token) return res.status(401).json({ error: "Missing token" });
+
+    // 2. Verify signature + expiry (throws on failure)
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+    // 3. Redis denylist — reject revoked tokens
+    const revoked = await redis.get(`denylist:${payload.jti}`);
+    if (revoked) return res.status(401).json({ error: "Token revoked" });
+
+    // 4. Load user and attach
+    const user = await userRepo.findById(payload.sub);
+    if (!user) return res.status(401).json({ error: "Unknown user" });
+
+    req.user = { id: user.id, email: user.email, roles: user.roles };
+    next();
+  } catch (err) {
+    next(err); // one path for every failure
+  }
+}</code></pre>
+
+  <div class="callout info">
+    <div class="lbl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M11 12h1v4h1"></path></svg>
+      Two flavors of rejection
+    </div>
+    <p>Notice the split: <strong>expected, business-level rejections</strong> (missing / revoked / unknown) return <code>res.status(401)</code> inline with a clear message, while <strong>unexpected failures</strong> (Redis down, a thrown <code>jwt.verify</code>) fall through to <code>catch</code> and go to <code>next(err)</code> for your central error handler to map. That separation is what keeps the happy path readable.</p>
+  </div>
+
+  <!-- ==================== DIAGRAM ==================== -->
+  <h2>The request flow</h2>
+  <p>Green is the success path, red is every 401 / error exit, the Redis check (the star of the rewrite) is highlighted, and the secondary header parse is muted.</p>
+  <div class="diagram">
+    <div class="mermaid">
+flowchart TD
+    A[Request hits middleware] --> B[Extract Bearer token]:::muted
+    B --> C{Token present?}
+    C -->|no| X1[401 Missing token]:::bad
+    C -->|yes| D{jwt.verify ok?}
+    D -->|throws| X2[401 / next err]:::bad
+    D -->|valid| E{On Redis denylist?}:::accent
+    E -->|hit| X3[401 Token revoked]:::bad
+    E -->|miss| F{User found?}
+    F -->|no| X4[401 Unknown user]:::bad
+    F -->|yes| G[Attach req.user]:::good
+    G --> H[next - route runs]:::good
+    </div>
+  </div>
+
+  <details class="drop">
+    <summary>Dig into the async error handling change</summary>
+    <p>The old callback version looked like a pyramid: <code>jwt.verify(token, secret, (err, payload) =&gt; { redis.get(key, (err, hit) =&gt; { db.find(id, (err, user) =&gt; { ... }) }) })</code>. Each step's error had to be handled in its own callback, and forgetting one leaked a hung request.</p>
+    <p>The rewrite makes each async step an <code>await</code>, so a rejection (Redis timeout, DB error, a throwing <code>jwt.verify</code>) propagates up to the <strong>single</strong> <code>catch</code>. That's the whole win: one place to handle the unexpected instead of three. The one rule you can't skip — every <code>await</code> that can throw <em>must</em> sit inside that try, because an unhandled promise rejection will <strong>not</strong> reach Express's error handler on its own.</p>
+<pre><code class="language-js">// Old: nested callbacks, error handling repeated per level
+jwt.verify(token, secret, (err, payload) =&gt; {
+  if (err) return res.status(401).end();
+  redis.get(key, (err, hit) =&gt; {
+    if (err) return next(err);
+    if (hit) return res.status(401).end();
+    // ...deeper still
+  });
+});
+
+// New: flat, one catch
+const payload = jwt.verify(token, secret);
+if (await redis.get(key)) return res.status(401).end();</code></pre>
+  </details>
+
+  <!-- ==================== MAKE IT STICK ==================== -->
+  <h2>Make it stick</h2>
+
+  <div class="callout good">
+    <div class="lbl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
+      Mental model
+    </div>
+    <p>Think of it as airport security with a <strong>watchlist</strong>. The JWT signature is the passport check — is this document genuine and unexpired? The Redis denylist is the watchlist scan — even a genuine passport gets you stopped if your name's on it. A signature proves <em>authenticity</em>; the denylist enforces <em>current permission</em>. You need both because one can't do the other's job.</p>
+  </div>
+
+  <div class="callout warn">
+    <div class="lbl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+      Common pitfall
+    </div>
+    <p>Decide what happens when <strong>Redis itself is down</strong>. If a thrown <code>redis.get</code> falls into <code>catch</code> and becomes a 401/500, you've made your auth gate fail <em>closed</em> — a Redis blip locks every user out. If you swallow the error and proceed, you fail <em>open</em> and revoked tokens slip through. Pick deliberately; don't let it be an accident of where the throw lands.</p>
+  </div>
+
+  <h3>Check yourself</h3>
+  <details class="qa">
+    <summary>If <code>jwt.verify</code> already confirms the token is valid, why also check Redis?</summary>
+    <div class="a"><p><code>jwt.verify</code> only proves the token is <em>authentic and unexpired</em> — it was genuinely issued by you and hasn't timed out. It can't tell you the token was <em>revoked</em> early (a logout, a stolen-token kill, a permission change), because a JWT is stateless and immutable once issued. The Redis denylist is the stateful layer that lets you invalidate a still-unexpired token. Signature = authenticity; denylist = current permission.</p></div>
+  </details>
+  <details class="qa">
+    <summary>Why does the whole middleware need to be <code>async</code>, and what breaks if you forget a <code>try/catch</code> around an <code>await</code>?</summary>
+    <div class="a"><p>It's async because the Redis lookup and the user load are I/O — they return promises you have to <code>await</code>. If an awaited call throws and there's no surrounding <code>try/catch</code> forwarding it via <code>next(err)</code>, the rejection becomes an <strong>unhandled promise rejection</strong>: Express never sees it, so its error-handling middleware never runs, and the client is left with a hung request (or the process logs a warning and the route silently dies). Express only routes errors you hand to <code>next()</code>.</p></div>
+  </details>
+
+  <!-- ==================== KEY TERMS ==================== -->
+  <h2>Key terms</h2>
+  <div class="terms">
+    <div class="term"><div class="t">JWT</div><div class="d">JSON Web Token — a signed, self-contained token carrying claims (like the user ID). Tamper-evident but stateless: valid until it expires.</div></div>
+    <div class="term"><div class="t">Denylist</div><div class="d">A set of token IDs that should be rejected despite a valid signature — typically in Redis, the mechanism for revoking a token before it expires.</div></div>
+    <div class="term"><div class="t">jti</div><div class="d">The JWT's unique identifier claim. Used as the Redis key so a single specific token can be revoked.</div></div>
+    <div class="term"><div class="t">Guard clause</div><div class="d">An early <code>return</code> on a failure or trivial case, so the rest of the function can assume the happy path.</div></div>
+    <div class="term"><div class="t">next(err)</div><div class="d">Calling Express's <code>next</code> with an argument routes the request to your error-handling middleware instead of the next route.</div></div>
+    <div class="term"><div class="t">Fail closed / open</div><div class="d">Whether a dependency outage results in denying everyone (closed, safe but brittle) or allowing everyone (open, available but risky).</div></div>
+  </div>
+
+  <footer>Walkthrough of your rewritten Express authenticate middleware. Snippets are illustrative — adapt key names (<code>JWT_SECRET</code>, <code>jti</code>, repo methods) to your codebase.</footer>
+</div>
+
+<!-- Theme switcher + diagram fullscreen + Mermaid re-theming. Remove ONLY the
+     Mermaid import if the page has no .mermaid diagram. -->
+<script type="module">
+  const root = document.documentElement;
+  const sel = document.getElementById("themeSelect");
+  const stored = () => { try{ return localStorage.getItem("lucid-theme") || "dark"; }catch(e){ return "dark"; } };
+  const isDark = () => root.getAttribute("data-theme") !== "white";
+
+  // --- Mermaid (re-renders on theme change) ---
+  const nodes = [...document.querySelectorAll(".mermaid")];
+  const sources = nodes.map(n => n.textContent);
+  let mermaid = null;
+  // Theme-aware node coloring. Authors tag nodes in a flowchart with a class —
+  // e.g. `A:::accent`, or `class A,B good` — and these classDefs supply the colors.
+  const CLASSDEFS = {
+    dark: ["classDef accent fill:#10243f,stroke:#9db8ff,color:#dbe6ff,stroke-width:1.5px;",
+           "classDef good fill:#10271a,stroke:#86e6b0,color:#c6f5da,stroke-width:1.5px;",
+           "classDef warn fill:#2a2310,stroke:#e9c46a,color:#f3dd9e,stroke-width:1.5px;",
+           "classDef bad fill:#2a1414,stroke:#f29191,color:#ffcaca,stroke-width:1.5px;",
+           "classDef muted fill:#141414,stroke:#444,color:#bdbdbd;"].join("\n"),
+    white: ["classDef accent fill:#eef4ff,stroke:#2f57d0,color:#15306e,stroke-width:1.5px;",
+            "classDef good fill:#eafaf0,stroke:#1f9d57,color:#0f5e34,stroke-width:1.5px;",
+            "classDef warn fill:#fdf4e3,stroke:#b87514,color:#7a4e0e,stroke-width:1.5px;",
+            "classDef bad fill:#fdecec,stroke:#cf3b3b,color:#8a2020,stroke-width:1.5px;",
+            "classDef muted fill:#f3f3f3,stroke:#bbb,color:#555;"].join("\n")
+  };
+  async function renderDiagrams(){
+    if (!nodes.length) return;
+    if (!mermaid) mermaid = (await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")).default;
+    const dark = isDark();
+    const cd = dark ? CLASSDEFS.dark : CLASSDEFS.white;
+    nodes.forEach((n,i)=>{
+      n.removeAttribute("data-processed");
+      let src = sources[i];
+      if (/^\s*(flowchart|graph)\b/.test(src)) src = src + "\n" + cd;
+      n.innerHTML = src;
+    });
+    mermaid.initialize({ startOnLoad:false, securityLevel:"loose", theme:"base",
+      fontFamily:"Montserrat, Helvetica Neue, Arial, sans-serif",
+      flowchart:{ htmlLabels:true, useMaxWidth:false, nodeSpacing:45, rankSpacing:45 },
+      sequence:{ useMaxWidth:false }, gantt:{ useMaxWidth:false },
+      themeVariables: dark
+        ? { darkMode:true, background:"#000000", primaryColor:"#0d0d0d", primaryTextColor:"#ffffff",
+            primaryBorderColor:"#333333", lineColor:"rgba(255,255,255,0.6)", secondaryColor:"#141414",
+            tertiaryColor:"#141414", fontSize:"15px" }
+        : { darkMode:false, background:"#ffffff", primaryColor:"#f5f5f5", primaryTextColor:"#000000",
+            primaryBorderColor:"#cccccc", lineColor:"rgba(0,0,0,0.6)", secondaryColor:"#f0f0f0",
+            tertiaryColor:"#f0f0f0", fontSize:"15px" } });
+    await mermaid.run({ nodes });
+  }
+
+  // --- Fullscreen expand button on each diagram ---
+  const EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+  document.querySelectorAll(".diagram").forEach(d => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "dia-expand"; b.setAttribute("aria-label","Expand diagram to full screen"); b.title = "Expand";
+    b.innerHTML = EXPAND;
+    b.addEventListener("click", () => {
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      (d.requestFullscreen || d.webkitRequestFullscreen || (()=>{})).call(d);
+    });
+    d.appendChild(b);
+  });
+
+  // --- Theme ---
+  function setTheme(v){ root.setAttribute("data-theme", v); try{ localStorage.setItem("lucid-theme", v); }catch(e){} renderDiagrams(); }
+  sel.value = stored();
+  root.setAttribute("data-theme", stored());
+  sel.addEventListener("change", () => setTheme(sel.value));
+
+  // --- Syntax highlighting (highlight.js, loaded in <head>) ---
+  function highlightCode(){
+    const run = () => document.querySelectorAll("pre code").forEach(el => {
+      if(!el.dataset.hl){ try{ window.hljs.highlightElement(el); el.dataset.hl = "1"; }catch(e){} }
+    });
+    if (window.hljs) run(); else window.addEventListener("load", run);
+  }
+  highlightCode();
+  renderDiagrams();
+</script>
+</body>
+</html>

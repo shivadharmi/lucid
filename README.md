@@ -1,0 +1,81 @@
+# Lucid
+
+**Turn walls of AI-generated text into a clean, navigable HTML page you can actually read — and learn from.**
+
+Lucid is a skill for Claude. When an answer would otherwise be a long, undifferentiated stream of prose, Lucid splits it into two surfaces: a tight summary in chat, and a polished, self-contained HTML artifact that carries the full depth and doubles as study material. The artifact ships with a premium dark/white theme, color-coded diagrams, syntax-highlighted code, and a built-in “make it stick” learning layer.
+
+---
+
+## Why
+
+The information in a long AI reply is often correct, but it arrives with no hierarchy — nothing to anchor on, no way to tell the load-bearing idea from an aside. You end up re-reading it to follow it. Lucid fixes the *presentation*, not the substance:
+
+- **Chat stays short** — a TL;DR plus the few takeaways that matter.
+- **The artifact carries the depth** — headings, at-a-glance cards, collapsible detail, diagrams, and a learning layer — structured so you can glance, scan, or dig as you choose.
+
+## Features
+
+- **Dual output** — a concise chat summary alongside a full-depth, single-file HTML artifact (no build step, opens in any browser).
+- **Premium theme, Dark + White** — monochrome canvas, hairline strokes, opacity-based text, a reader-facing theme switcher (remembered per page).
+- **Color-coded diagrams** — five theme-aware node classes (`accent`, `good`, `warn`, `bad`, `muted`) so a flow's structure reads at a glance, plus a **fullscreen-expand** button.
+- **Real syntax highlighting** — a custom, theme-aware token palette (no more flat-grey code).
+- **Highlighter marks** — `<mark>` renders as a highlighter swipe for the one phrase per section that matters.
+- **A learning layer** — every artifact includes a mental model, a common-pitfall callout, and self-check questions, turning a summary into something that sticks.
+- **Components that just work** — stat cards, semantic callouts, collapsibles, a glossary, and self-check Q&A, all driven by CSS variables so both themes render correctly without per-artifact styling.
+
+## Examples
+
+See the [`examples/`](examples/) folder for three real artifacts produced by the skill (open them in a browser and try the theme switcher, top-right):
+
+| Example | What it shows |
+| --- | --- |
+| [`concept-oauth-pkce.html`](examples/concept-oauth-pkce.html) | A concept explanation with a sequence diagram and worked example |
+| [`code-walkthrough-auth-middleware.html`](examples/code-walkthrough-auth-middleware.html) | A code walkthrough with syntax-highlighted snippets and a flow diagram |
+| [`plan-extract-user-service.html`](examples/plan-extract-user-service.html) | A phased plan with color-coded steps |
+
+## Install
+
+**Option A — install the packaged skill**
+
+Download [`lucid.skill`](lucid.skill) and install it in a Claude product that supports skills: open **Settings → Capabilities → Skills** and add the `.skill` file.
+
+**Option B — drop the folder into your skills directory**
+
+Copy the [`lucid/`](lucid/) folder into your Claude skills directory (e.g. `~/.claude/skills/lucid/`), so it sits as `~/.claude/skills/lucid/SKILL.md`.
+
+Once installed, Lucid triggers on its own whenever a reply would be long or multi-part — explaining a concept, walking through code, laying out a plan — or when you ask explicitly (“make this an artifact”, “this is too much text”, “turn your last answer into a page I can study”).
+
+## How it works
+
+The skill is intentionally small and readable:
+
+```
+lucid/
+├── SKILL.md                      # when to trigger + the workflow
+├── assets/
+│   └── template.html             # the self-contained artifact shell (theme, components, JS)
+├── references/
+│   └── content-patterns.md       # how to structure concept / code / plan / digest pages
+└── evals/
+    └── evals.json                # test prompts used while developing the skill
+```
+
+Claude copies `assets/template.html`, fills in the content slots, and saves a single `.html` file. The template owns all the styling and behavior (theming, diagram rendering, syntax highlighting, fullscreen) through CSS variables, so artifacts stay consistent and the model spends its effort on *content*, not plumbing.
+
+## Customization
+
+Everything visual is a CSS variable at the top of `assets/template.html`. To re-theme, change the token values under `:root` (Dark) and `:root[data-theme="white"]` (White) — colors, spacing scale, radii, fonts. The diagram node palette and syntax-highlight colors are variables too. No framework, no build.
+
+The two text fonts (Montserrat for body, Overpass for uppercase labels) load as webfonts; swap them in the `:root` font variables if you prefer a different pairing.
+
+## Built with
+
+Lucid relies on a few open-source dependencies, loaded from public CDNs only when needed:
+
+- Mermaid for diagrams (MIT)
+- highlight.js for code highlighting (BSD-3-Clause)
+- Montserrat and Overpass fonts (SIL Open Font License)
+
+## License
+
+[MIT](LICENSE) © 2026 Siva Sankar. Do anything you like with it; attribution appreciated.
